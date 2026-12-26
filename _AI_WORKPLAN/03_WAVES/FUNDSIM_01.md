@@ -88,11 +88,87 @@ subagent for an S3 topic, because the mock, its test and both source skills were
 
 ## 9. Evidence - filled by the executor
 ### 9.1 Phase 0: allow-list table (`action | account(s) | logic function | ownership check`) and layout decision
+| Action | Account | Logic function | Ownership check | Control in the mock |
+|---|---|---|---|---|
+| `reserve` | citizen | `reserve` | family from the session | line 758 |
+| `cancel` | citizen | `release` (`cancelled`) | reservation of the session's family | line 769 |
+| `callback` | citizen | none (ticket + notification) | family from the session | line 787 |
+| `verify` | merchant | `verify` | market from the session | line 850 |
+| `unverify` | merchant | none (clears this market's verified slot) | market from the session | line 840 |
+| `pay` | merchant | `pay` | reservation at the session's market, verified there | line 840 |
+| `handover` | merchant | `handover` | reservation at the session's market, verified there | line 839 |
+| `approve` | fund | `approve` | - | line 911 |
+| `unlockm` | fund | `unlock` | the market exists and is locked | line 884 |
+| `reset` | fund | `initialState` | the client confirms first | line 116 (band), moved by ui-port row 2 |
+| `s-expire` | none | not carried over (D4.1) | - | line 714 (band only) |
+
+Every other action, and every other account, is 403.
+
+Layout: `"type": "module"`; one `api/index.ts` with a web-standard `fetch` handler that routes by path, reached through the
+rewrite `/api/(.*)` -> `/api` (https://vercel.com/docs/functions/runtimes/node-js, opened by the executor); `api/` imports
+`public/logic.js` directly, the fallback was not needed locally. The preview confirms the import and the original path.
+
+Gate: `PHASE0-APPROVAL` on stop conditions a (`s-expire` in no pane) and b (member count, mock line 834). Answered by D4.
+Reviewer: 15 rows, 13 accepted as written. Row 8: a shared browser date module is outside the whitelist, so the server has its own
+copy of the date helpers. Row 10: accepted after the verifier's round 1 (a guess is counted before it is compared, a right code is taken back).
+
 ### 9.2 Tests: passed / total; logic assertions before and after the port
+26 / 26. Typecheck 0 errors. Logic assertions 48 before, 48 after. sha256 of the logic block, mock and app:
+`69a58e899c45a068c54ef910069ddf320d9ae818245ad71fb8625ed6f78b66ad` (line endings normalised).
+The Redis store is tested with the real client over HTTP against a local stand-in; the Lua scripts have not run on a real Redis.
+
 ### 9.3 Proof by removal
+| Test | Guard removed | Result | Restored |
+|---|---|---|---|
+| 6 allow-list | account check in `lib/actions.ts` | fails | passes, `git diff` empty |
+| 8 projection | code removal in `lib/projection.ts` | fails | passes, `git diff` empty |
+| 9 compare-and-set | router ignores a lost race, `lib/router.ts` | fails | passes, `git diff` empty |
+| 9 compare-and-set | store ignores the revision, `lib/store.ts` | fails | passes, `git diff` empty |
+
 ### 9.4 Smoke run output
+```
+1. health: code configured, memory store | rev 1
+2. three sign-ins, a wrong code refused | rev 2
+3. citizen reserved; merchant sees it without the code | rev 3
+4. wrong code counted once, then right code, payment, handover | rev 7
+5. citizen sees the handover and a notification; stock moved by the quota | rev 7
+6. fund approved the statement; merchant sees it approved | rev 8
+7. fund reset; citizen is back at the start | rev 9
+SMOKE PASS, final revision 9
+```
+
 ### 9.5 UI check
+Chrome through the Playwright tool of this machine, local server, memory store.
+- Every screen of the three accounts, light and dark: citizen and merchant at 320 / 360 / 375 / 390 / 768 / 1280, fund at 390 / 768 / 1024 / 1280.
+  366 checks, 0 failures: page errors, icon references, horizontal scroll (drawer open too), controls under 40 px on phone widths, text
+  contrast 4.5:1 on flat backgrounds, the flag on every screen (sign-in included), the sticky action over the last row. A planted defect was caught.
+- Live cycle on four devices, light and dark: 52 / 52. Reservation, three wrong codes, lock, unlock, payment, handover, approval, connection
+  loss and return, market switch, reset, reload.
+- Not covered: real phones, iOS Safari, text on gradient backgrounds, tablet rotation.
+
 ### 9.6 Deviations and flags
+OPERATOR RULING D4 for FUNDSIM_01 — 1: A (no expire control; `s-expire` is not carried over; the `expired` branch of `release` stays in the logic unchanged). 2: A (the merchant's view carries the family's member count only for the reservation currently verified at that market; nowhere else). 3: A (30 wrong codes per address per 10 minutes; test 4 expects the 31st to be 429). These three points override contract §2, §4, §5 and verification test 4 where they differ. Record this line verbatim in the wave plan §9.6, list the three as declared deviations on the RELAY, and continue with slice 1.
+
+Declared deviations:
+1. D4.1 - no expire action. D4.2 - member count only while verified. D4.3 - 30 wrong codes, the 31st is 429.
+2. The working folder was empty: `git init` + fetch. The `wave-*` agents were not registered during Phase 0; the built-in `Explore` ran their briefs on the same models.
+3. The server keeps one verified reservation per market (the logic has a single slot). A new reservation does not clear another family's
+   verification, and `handover` asks for this market's verification, as the mock's `act` does.
+4. API additions to contract §3: `me` in the answer of `act`, a `scope` parameter on the poll (cache hint), codes 400 / 404 / 415 / 500. `result` is never sent.
+5. New screen text that ui-port does not word: «تسجيل الخروج», «إعادة ضبط العرض» (this plan, section 6). Account descriptions are the mock's pane captions.
+   The scope label is «السوق» as in contract §1; the mock's band said «سوق التاجر». Reset asks through the browser's own confirm dialog.
+6. Phone surfaces use the mock's phone mode (page scroll, sticky action) at every width; the drawn status bar went with the device frame.
+7. Read marks are set when the list is left, as in the mock and `pwa-mobile.md` §5; ui-port §4 says when it is opened.
+8. `typescript` 5.9, not 7: Vercel's builder is expected to need the JavaScript compiler API. `engines.node` is `24.x`.
+9. The Redis client's automatic re-send and telemetry are off. The ported logic test carries `@ts-nocheck` so that its lines stay the mock's.
+10. The slice 1 commit had 4 type errors in the ported test; fixed in the slice 2 commit.
+
+Flags for the leader:
+- Preview: `/api/health`, the original path after the rewrite, the `public/logic.js` import, the two Lua scripts on the real store.
+- Slots are stored as «غدًا» / «بعد غد», as in the mock. Reset on the meeting day before starting, or old reservations say the wrong day.
+- The merchant can work out the member count from the amount and quantities of an unverified reservation; that is the mock's own card.
+- Not fixed, minor: a scope change racing a sign-out on one cookie can revive that session; a tap during another request is ignored; tickets have no limit until reset.
+- Leads that differ from the repository: the sprite has 21 symbols, not 25; the mock's test has 48 assertions (49 lines contain `assert`).
 
 ## 10. Rulings, findings, operator steps
 Rulings: D0-D3 and LA-1...LA-7 in `_AI_WORKPLAN/PROJECT_SEAT.md` §11.
