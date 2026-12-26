@@ -1,0 +1,8 @@
+# Never part of a deployment: workplan, skills, agents, the mock, tests and local tooling.
+_AI_WORKPLAN
+.claude
+CLAUDE.md
+README.md
+tests
+scripts
+shots

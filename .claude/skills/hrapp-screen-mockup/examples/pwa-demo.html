@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج صندوق دعم المواطن</title>
+<meta name="claude:search" content="نموذج تجريبي تفاعلي لمنظومة حصص السلع الأساسية بثلاث واجهات عربية: تطبيق المواطن وتطبيق التاجر ولوحة الصندوق. لكل واجهة صفحة رئيسية وقائمة درج جانبية وإشعارات، ويعرض تطبيق المواطن الموعد القادم لاستلام الحصة ورمز الاستلام. زر في شريط العرض ينفذ خطوات الدورة من الحجز إلى التسوية. كل البيانات وهمية. Clickable prototype, demo, mock, dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: presenter strip on top (outside the product), then three product surfaces in reading order: citizen phone, merchant phone, fund console.
+   every surface: app bar with menu and bell, a home dashboard, a side drawer. signature: the three-part quantity bar (delivered / reserved / available). */
+:root{--bg:#f0f2f2;--surface:#fff;--sunk:#f5f8f8;--ink:#041b1c;--muted:#566364;--line:#d9e3e3;--accent:#0e6266;--accent-mid:#6fb0b3;--accent-soft:#e3efef;--on-accent:#fff;
+--band-a:#0b4f52;--band-b:#0f7075;--on-band:#fff;--on-band-2:#dcecec;--deep:#012424;
+--ok:#1a6e42;--ok-soft:#e2f2e8;--warn:#8f5208;--warn-soft:#fbeed6;--bad:#ad241c;--bad-soft:#fbe5e3;
+--go-bg:#fff;--go-ink:#0b4f52;--badge-bg:#ffd98a;--badge-ink:#3d2500;--sel-bg:#012424;--sel-ink:#fff;--logo-bg:#fff;--qr-bg:#fff;
+--display:"Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;--body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c1314;--surface:#131c1d;--sunk:#182324;--ink:#dde5e4;--muted:#8d9f9e;--line:#253233;--accent:#6ea7a9;--accent-mid:#3f6c6e;--accent-soft:#1b2b2c;--on-accent:#0b1516;
+--band-a:#121c1d;--band-b:#18302f;--on-band:#e3ebea;--on-band-2:#a4b6b5;--deep:#070b0b;--ok:#82b996;--ok-soft:#16261c;--warn:#cfa35f;--warn-soft:#2a2314;--bad:#d98d86;--bad-soft:#2f1c1a;
+--go-bg:#243a3b;--go-ink:#e3ebea;--badge-bg:#cfa35f;--badge-ink:#201705;--sel-bg:#22383a;--sel-ink:#e3ebea;--logo-bg:#dde5e4;--qr-bg:#dde5e4}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1314;--surface:#131c1d;--sunk:#182324;--ink:#dde5e4;--muted:#8d9f9e;--line:#253233;--accent:#6ea7a9;--accent-mid:#3f6c6e;--accent-soft:#1b2b2c;--on-accent:#0b1516;
+--band-a:#121c1d;--band-b:#18302f;--on-band:#e3ebea;--on-band-2:#a4b6b5;--deep:#070b0b;--ok:#82b996;--ok-soft:#16261c;--warn:#cfa35f;--warn-soft:#2a2314;--bad:#d98d86;--bad-soft:#2f1c1a;
+--go-bg:#243a3b;--go-ink:#e3ebea;--badge-bg:#cfa35f;--badge-ink:#201705;--sel-bg:#22383a;--sel-ink:#e3ebea;--logo-bg:#dde5e4;--qr-bg:#dde5e4}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--body);padding:12px 16px 48px;caret-color:var(--accent)}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;line-height:1.4}
+p{margin:0}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num,bdi{font-variant-numeric:tabular-nums}
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.2v.2"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 11v5"/><path d="M12 7.8v.2"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="4" rx="2"/><rect x="4" y="10" width="16" height="4" rx="2"/><rect x="4" y="15.5" width="16" height="4" rx="2"/><rect x="9" y="4.5" width="11" height="4" rx="2" fill="currentColor" stroke="none" opacity=".32"/><rect x="13" y="10" width="7" height="4" rx="2" fill="currentColor" stroke="none" opacity=".32"/><rect x="16" y="15.5" width="4" height="4" rx="2" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 012-2h13a2 2 0 012 2v2a1.6 1.6 0 000 3.2v2a2 2 0 01-2 2h-13a2 2 0 01-2-2v-2a1.6 1.6 0 000-3.2z"/><rect x="7" y="10" width="2.4" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".32"/><rect x="10.8" y="10" width="2.4" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".32"/><rect x="14.6" y="10" width="2.4" height="4" rx=".8" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-bksp" viewBox="0 0 24 24"><path d="M9 6h10a1 1 0 011 1v10a1 1 0 01-1 1H9l-5-6z"/><path d="M12 10l4 4"/><path d="M16 10l-4 4"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M9.5 7.5L5 12l4.5 4.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M16 6l-8 6 8 6z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 12h11"/><path d="M14 17h6"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M7 17V9.5a3 3 0 013-3h4a3 3 0 013 3V17"/><path d="M4.5 17h15"/><path d="M12 6.5V4"/><rect x="9.8" y="18.7" width="4.4" height="2.3" rx="1.15" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 20V11.5h3v-3h3v-3h3v3h3v3h3V20z"/><rect x="10" y="14" width="4" height="6" rx=".8" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-basket" viewBox="0 0 24 24"><path d="M4 10h16l-1.5 8.8a1.5 1.5 0 01-1.5 1.2H7a1.5 1.5 0 01-1.5-1.2z"/><path d="M8.5 10V6.5a2 2 0 012-2h3a2 2 0 012 2V10"/><rect x="8.5" y="12.6" width="7" height="2" rx="1" fill="currentColor" stroke="none" opacity=".32"/><rect x="10.5" y="16" width="5" height="2" rx="1" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12.9 4.9h2.6a3.6 3.6 0 013.6 3.6v2.7h-6.2z" fill="currentColor" stroke="none" opacity=".32"/><path d="M12 8v4.2h3.4"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5a2 2 0 012-2h12a2 2 0 012 2V14a2 2 0 01-2 2h-7l-4 3.5V16H6a2 2 0 01-2-2z"/><rect x="7.5" y="7.6" width="9" height="2" rx="1" fill="currentColor" stroke="none" opacity=".32"/><rect x="11" y="11" width="5.5" height="2" rx="1" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><rect x="9.4" y="4" width="6" height="6" rx="2.2"/><path d="M7.4 20v-2.5a4 4 0 014-4h2a4 4 0 014 4V20"/><rect x="3.2" y="10.2" width="4.6" height="4.6" rx="1.8" fill="currentColor" stroke="none" opacity=".32"/><rect x="3.2" y="10.2" width="4.6" height="4.6" rx="1.8"/><path d="M2.8 20v-.4a2.8 2.8 0 012.8-2.8"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 4h12v16.5l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2 1.6z"/><path d="M9 8h6"/><rect x="9" y="11" width="6" height="4" rx="1" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 6H9"/><path d="M20 10.5h-5"/><path d="M20 15h-4"/><rect x="5" y="9.5" width="8" height="8" rx="3" fill="currentColor" stroke="none" opacity=".32"/><rect x="5" y="9.5" width="8" height="8" rx="3"/><path d="M6 16.5l-3 3"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/><rect x="14.5" y="5" width="3" height="3" rx="1" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="7" height="7" rx="2.2"/><rect x="8.5" y="8.5" width="7" height="7" rx="2.2" fill="currentColor" stroke="none" opacity=".32"/><path d="M12 3v2.5"/><path d="M12 18.5V21"/><path d="M3 12h2.5"/><path d="M18.5 12H21"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+</defs></svg>
+
+<style>
+.band{max-width:1900px;margin:0 auto 12px;padding:12px 16px 4px;border-radius:16px;background:linear-gradient(85deg,var(--band-a),var(--band-b));color:var(--on-band);display:grid;gap:10px}
+.brand{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+@media (max-width:400px){.brand h1{display:none}}
+.brand h1{font-size:14px;font-weight:500;color:var(--on-band-2)}
+.flag{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:2px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.brand-end{display:flex;align-items:center;gap:6px}
+.thm{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:var(--on-band);font-size:13px;white-space:nowrap}
+.thm:hover{background:rgba(255,255,255,.18)}
+.thm .ic{width:18px;height:18px}
+@media (max-width:640px){.thm{padding:0 11px}.thm span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.tgl{min-height:40px;padding:0 10px;border:0;background:none;color:var(--on-band-2);text-decoration:underline;text-underline-offset:4px;font-size:13px;white-space:nowrap}
+.fam{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--on-band-2)}
+.fam select,.ghost{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.1);color:var(--on-band);padding:0 12px}
+.fam select option{color:#041b1c;background:#fff}
+.ghost:hover,.fam select:hover{background:rgba(255,255,255,.2)}
+.band :focus-visible,.top :focus-visible,.dh :focus-visible{outline-color:var(--on-band)}
+.track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr)}
+.track li{position:relative;text-align:center;font-size:12.5px;color:var(--on-band-2);padding-top:20px;min-width:0}
+.track li::before{content:"";position:absolute;top:6px;inset-inline:0;height:2px;background:rgba(255,255,255,.28)}
+.track li:first-child::before{inset-inline-start:50%}
+.track li:last-child::before{inset-inline-end:50%}
+.track li::after{content:"";position:absolute;top:1px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--band-a);border:2px solid rgba(255,255,255,.5)}
+.track li.done::after{background:var(--on-band);border-color:var(--on-band)}
+.track li.now{color:var(--on-band);font-weight:600}
+.track li.now::after{background:var(--badge-bg);border-color:var(--on-band);box-shadow:0 0 0 4px rgba(255,255,255,.22)}
+.guide{display:flex;gap:10px 14px;align-items:center}
+.guide p{flex:1 1 0;min-width:0;font-size:15px;font-weight:500;line-height:1.45}
+.guide p small{display:block;font-size:12.5px;font-weight:400;color:var(--on-band-2)}
+.go{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 16px;white-space:nowrap;border:0;border-radius:12px;background:var(--go-bg);color:var(--go-ink);font:600 15px var(--display);box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.go:hover{filter:brightness(.96)}
+.scn{font-size:14px}
+.scn summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--on-band-2);text-decoration:underline;text-underline-offset:4px}
+.scn-tools{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:2px 0 10px}
+.scn-list{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}
+.scn-list button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.1);color:var(--on-band)}
+.scn-list button:hover{background:rgba(255,255,255,.2)}
+.scn-list button[disabled]{opacity:.45;cursor:not-allowed}
+.band.min{padding-bottom:10px}
+.band.min .track,.band.min .scn,.band.min .guide p small,.band.min .brand h1{display:none}
+</style>
+<header class="band" id="band">
+  <div class="brand"><span class="flag">نموذج تجريبي · بيانات وهمية</span><h1>شريط العرض</h1><span class="brand-end"><button class="thm" type="button" data-act="theme" id="theme-btn"></button><button class="tgl" type="button" data-act="band" id="band-tgl"></button></span></div>
+  <ol class="track" id="track" aria-label="مراحل الدورة"></ol>
+  <div class="guide">
+    <p id="hint"></p>
+    <button class="go" type="button" data-act="next" id="next-btn"></button>
+  </div>
+  <details class="scn" id="scn"><summary>أدوات العرض وحالات الرفض</summary>
+    <div class="scn-tools">
+      <label class="fam" for="family-select"><span>الأسرة</span><select id="family-select"></select></label>
+      <label class="fam" for="merchant-market"><span>سوق التاجر</span><select id="merchant-market"></select></label>
+      <button class="ghost" type="button" data-act="reset">إعادة الضبط</button>
+    </div>
+    <div class="scn-list" id="scn-list"></div>
+  </details>
+</header>
+
+<style>
+.roles{position:sticky;top:0;z-index:20;max-width:1900px;margin:0 auto 12px;padding:6px 0;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.roles button{position:relative;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:12px;font:600 14px var(--display)}
+.roles button[aria-selected="true"]{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-ink)}
+.roles button.due::after{content:"";position:absolute;top:8px;inset-inline-end:10px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.roles button[aria-selected="true"].due::after{background:var(--warn-soft)}
+.stage{max-width:1900px;margin:0 auto;display:grid;gap:24px}
+.pane{display:none;min-width:0;scroll-margin-top:64px}
+@media (min-width:1180px){.pane{scroll-margin-top:12px}}
+.pane.on{display:block}
+.cap{font-size:14px;margin:0 6px 8px;display:none;align-items:center;gap:8px}
+.cap b{font-weight:600}
+.cap .here{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:1px 8px;font:600 12px var(--body)}
+.screen{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:calc(100dvh - 150px);max-width:480px;margin:0 auto}
+.screen.web{max-width:none}
+.top{background:linear-gradient(85deg,var(--band-a),var(--band-b));color:var(--on-band);border-radius:17px 17px 0 0}
+.statusbar{display:none;justify-content:space-between;align-items:center;padding:10px 24px 0;font:600 12px var(--body)}
+.appbar{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.appbar .tt{flex:1;min-width:0}
+.appbar h3{font-size:16px}
+.appbar p{font-size:12.5px;color:var(--on-band-2)}
+.ib{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:var(--on-band)}
+.ib:hover{background:rgba(255,255,255,.24)}
+.ib .ic{width:22px;height:22px}
+.badge{position:absolute;top:3px;inset-inline-end:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--badge-bg);color:var(--badge-ink);font:700 11px/18px var(--body);text-align:center}
+.hello{padding:6px 16px 44px}
+.hello h3{font-size:20px}
+.hello p{color:var(--on-band-2);font-size:13.5px}
+.scroll{flex:1;padding:6px 16px 16px;overscroll-behavior:contain}
+.scroll.lift{padding-top:0}
+.next{margin-top:-30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px;box-shadow:0 14px 28px -18px rgba(1,36,36,.55),0 2px 4px rgba(1,36,36,.06)}
+.next h4{font-size:13px;color:var(--muted);font-weight:500}
+.nx{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.tile{width:62px;border-radius:12px;overflow:hidden;border:1px solid var(--line);text-align:center;background:var(--surface)}
+.tile span{display:block;background:var(--accent);color:var(--on-accent);font-size:11.5px;font-weight:600;padding:2px 0}
+.tile b{display:block;font:700 24px/1.5 var(--display)}
+.nxd{display:grid;gap:2px;justify-items:start;min-width:0}
+.nxd strong{font:600 17px/1.4 var(--display)}
+.nxd span{color:var(--muted);font-size:13.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+.nxd .pill{margin-top:4px;color:var(--accent)}
+.pill.ok,.nxd .pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn,.nxd .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill .ic{width:14px;height:14px;stroke-width:2.4}
+.blk{padding:16px 0;border-bottom:1px solid var(--line)}
+.blk:last-child{border-bottom:0}
+.blk>h4{font-size:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.blk>h4 span{font:400 12.5px var(--body);color:var(--muted)}
+.blk>h4 b{font-weight:600}
+.more{border:0;background:none;color:var(--accent);font:600 13px var(--body);min-height:40px;padding:0 4px}
+.mini{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.mini li{position:relative;text-align:center;font-size:12.5px;color:var(--muted);padding-top:22px}
+.mini li::before{content:"";position:absolute;top:7px;inset-inline:0;height:2px;background:var(--line)}
+.mini li:first-child::before{inset-inline-start:50%}
+.mini li:last-child::before{inset-inline-end:50%}
+.mini li::after{content:"";position:absolute;top:1px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--surface);border:2px solid var(--line)}
+.mini li.done{color:var(--ink);font-weight:600}
+.mini li.done::before{background:var(--accent)}
+.mini li.done::after{background:var(--accent);border-color:var(--accent)}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--line)}
+.lines li:last-child{border-bottom:0}
+.lines small{display:block;color:var(--muted);font-size:12.5px}
+.lines .q{font-weight:500;white-space:nowrap}
+.lines .p{color:var(--muted);min-width:64px;text-align:end;white-space:nowrap}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--sunk)}
+.total b{font:700 19px var(--display);white-space:nowrap}
+.fine{color:var(--muted);font-size:12.5px;margin-top:8px}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:start;min-height:60px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.opt::before{content:"";grid-row:1 / 3;width:20px;height:20px;border-radius:50%;border:2px solid var(--muted)}
+.opt[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-checked="true"]::before{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 45%,transparent 50%)}
+.opt .nm{font-weight:600}
+.opt .st{font-size:13px;color:var(--ok)}
+.opt .st.warn{color:var(--warn)}
+.slotsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slotsel button{min-height:60px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;gap:0;justify-items:center;font-size:13px}
+.slotsel button b{font:600 14px var(--display)}
+.slotsel button span{color:var(--muted);direction:ltr}
+.slotsel button[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.slotsel button[aria-checked="true"] span{color:var(--accent)}
+.rowlink{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px dashed var(--line);background:none;text-align:start}
+.rowlink:last-child{border-bottom:0}
+.rowlink .rl-ic{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.rowlink .rl-t{flex:1;min-width:0;font-weight:600}
+.rowlink .rl-t small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.rowlink>.ic{color:var(--muted)}
+.rowlink:hover .rl-t{color:var(--accent)}
+.nts{list-style:none;margin:0;padding:0}
+.nt{display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.nt:last-child{border-bottom:0}
+.nt .ni{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);grid-row:1 / 3}
+.nt .ni.ok{background:var(--ok-soft);color:var(--ok)}
+.nt .ni.warn{background:var(--warn-soft);color:var(--warn)}
+.nt .ni .ic{width:18px;height:18px}
+.nt b{font-weight:600}
+.nt.un b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-start:8px;vertical-align:middle}
+.nt time{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.nt p{grid-column:2 / 4;color:var(--muted);font-size:13.5px}
+.bottom{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);border-radius:0 0 17px 17px}
+.bottom.flow{position:static}
+.foot{padding:12px 16px;display:grid;gap:8px}
+.cta{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font:600 16px var(--display)}
+.cta:hover{filter:brightness(1.08)}
+.cta[disabled]{background:var(--line);color:var(--muted);cursor:not-allowed;filter:none}
+.cta.center{justify-content:center}
+.cta.sm{min-height:46px;font-size:15px;border-radius:12px}
+.link{min-height:44px;border:0;background:none;color:var(--bad);font-weight:600;width:100%}
+.link.calm{color:var(--muted)}
+.note{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;font-size:14px}
+.note .ic{margin-top:2px}
+.note.ok{background:var(--ok-soft);color:var(--ok)}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.bad{background:var(--bad-soft);color:var(--bad)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:12px;background:var(--sunk);border:1px solid var(--line)}
+.seg button{min-height:40px;border:0;border-radius:9px;background:none;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(1,36,36,.18)}
+.ticket{display:grid;gap:14px;padding:18px 0 4px;justify-items:center;text-align:center}
+.ticket .seg{width:100%}
+.code{font:700 34px/1.1 var(--display);letter-spacing:8px;direction:ltr;padding-inline-start:8px}
+.qr{display:block;border-radius:10px;background:var(--qr-bg);padding:8px;width:164px;height:164px;border:1px solid var(--line)}
+.sms{background:var(--accent-soft);border-radius:16px 16px 16px 4px;padding:12px 14px;text-align:start;width:100%}
+.ussd{background:var(--deep);color:#d6f3e4;border-radius:12px;padding:14px;font:500 14px/2 var(--body);text-align:start;width:100%}
+.kv{margin:0;width:100%;display:grid;gap:0;text-align:start}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px dashed var(--line)}
+.kv div:first-child{border-top:0}
+.ticket .kv div:first-child{border-top:1px dashed var(--line)}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:600;text-align:end}
+.done-mark{width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center}
+.done-mark .ic{width:32px;height:32px;stroke-width:2.2}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;direction:ltr;max-width:320px;margin:0 auto}
+.slots span{display:grid;place-items:center;height:52px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);font:700 24px var(--display)}
+.slots span.f{border-color:var(--accent);background:var(--surface)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;direction:ltr;max-width:320px;margin:14px auto 0}
+.keys button{min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font:600 20px var(--display);display:grid;place-items:center}
+.keys button:hover{background:var(--sunk)}
+.keys button:active{background:var(--accent-soft)}
+.keys button.ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:16px}
+.keys button[disabled]{opacity:.45;cursor:not-allowed}
+.stock{display:grid;gap:16px}
+.stock .it{display:grid;gap:6px}
+.stock .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.stock .hd b{font-weight:600}
+.stock .nums{font-size:12.5px;color:var(--muted)}
+.low{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.qbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.qbar i{display:block}
+.qbar .d{background:var(--accent)}
+.qbar .r{background:repeating-linear-gradient(135deg,var(--accent-mid) 0 4px,var(--accent-soft) 4px 7px)}
+.qbar.flash{animation:settle .9s cubic-bezier(.16,1,.3,1)}
+@keyframes settle{from{box-shadow:0 0 0 6px var(--warn-soft);transform:scaleY(1.5)}to{box-shadow:0 0 0 0 transparent;transform:none}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-family:var(--body);font-weight:400}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:8px;border-radius:2px;background:var(--line)}
+.legend i.d{background:var(--accent)}
+.legend i.r{background:repeating-linear-gradient(135deg,var(--accent-mid) 0 4px,var(--accent-soft) 4px 7px)}
+.stats{margin:0;display:grid;grid-template-columns:repeat(2,1fr);gap:0 12px}
+.stats.three{grid-template-columns:repeat(3,1fr)}
+.stats div{padding:6px 0;display:flex;flex-direction:column-reverse;min-width:0}
+.stats dt{font-size:12.5px;color:var(--muted)}
+.stats dd{margin:0;font:700 19px var(--display);white-space:nowrap}
+.mk{padding:12px 0;border-top:1px dashed var(--line)}
+.mk:first-of-type{border-top:0;padding-top:0}
+.mk h5{font:600 14px var(--display);margin:0 0 8px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px}
+.mk-grid .hd,.perf .hd{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
+.perf{display:grid;gap:12px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}
+.rows li:first-child{border-top:0}
+.rows small{display:block;color:var(--muted);font-size:12.5px}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.empty{color:var(--muted);font-size:14px}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;font-size:14px}
+.chain span{padding:6px 12px;border-radius:10px;background:var(--sunk);border:1px solid var(--line)}
+.chain .ic{color:var(--muted)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tags span{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.log li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.log time{color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums;grid-row:1 / 3;padding-top:1px}
+.log em{font-style:normal;font-weight:600;font-size:12.5px;color:var(--accent)}
+.faq details{border-bottom:1px dashed var(--line)}
+.faq details:last-child{border-bottom:0}
+.faq summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600}
+.faq p{color:var(--muted);padding-bottom:12px;font-size:14px}
+.scrim{position:absolute;inset:0;z-index:8;border:0;border-radius:inherit;background:rgba(1,20,20,.5)}
+.drawer{position:absolute;inset-block:0;inset-inline-start:0;z-index:9;width:min(84%,300px);background:var(--surface);border-start-start-radius:inherit;border-end-start-radius:inherit;box-shadow:-14px 0 36px -14px rgba(1,20,20,.6)}
+.drawer.in{animation:slide .3s cubic-bezier(.16,1,.3,1)}
+@keyframes slide{from{transform:translateX(100%)}}
+.drawer-in{position:sticky;top:0;max-height:100dvh;overflow:auto;display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;gap:12px;padding:18px 16px;background:linear-gradient(85deg,var(--band-a),var(--band-b));color:var(--on-band);border-start-start-radius:17px}
+.dh div{flex:1;min-width:0}
+.dh b{display:block;font:600 15px var(--display)}
+.dh span{font-size:12.5px;color:var(--on-band-2)}
+.logo{width:40px;height:40px;flex:none}
+.dn{display:grid;gap:2px;padding:10px 8px}
+.dn button{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 12px;border:0;border-radius:12px;background:none;text-align:start;font-size:15px}
+.dn button span{flex:1}
+.dn button:hover{background:var(--sunk)}
+.dn button[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dn em{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:var(--on-accent);font:700 12px/22px var(--body);text-align:center}
+.sw{display:flex;align-items:center;gap:12px;width:calc(100% - 16px);min-height:50px;margin:8px 8px 0;padding:0 12px;border:0;border-top:1px solid var(--line);background:none;text-align:start;font-size:15px}
+.sw span{flex:1}
+.sw i{position:relative;width:42px;height:24px;border-radius:12px;background:var(--line);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:inset-inline-start .2s cubic-bezier(.16,1,.3,1)}
+.sw[aria-checked="true"] i{background:var(--accent)}
+.sw[aria-checked="true"] i::after{inset-inline-start:21px}
+.df{padding:8px 20px 18px;color:var(--muted);font-size:12.5px}
+.pane.tab{container:fund / inline-size}
+.main{display:flex;flex-direction:column;flex:1;min-width:0}
+.rail{display:none}
+.col{display:contents}
+@container fund (min-width:520px){.screen.web .stats{grid-template-columns:repeat(4,1fr)}}
+@container fund (min-width:720px){
+  .screen.web{flex-direction:row;height:max(520px,calc(100dvh - 224px));min-height:0;overflow:hidden}
+  .screen.web .scrim,.screen.web .drawer{display:none}
+  .rail{display:flex;flex-direction:column;flex:none;width:236px;padding:16px 10px 12px;gap:4px;background:linear-gradient(180deg,var(--band-a),var(--band-b));color:var(--on-band);overflow:auto;scrollbar-width:none}
+  .rail :focus-visible{outline-color:var(--on-band)}
+  .rh,.ru{display:flex;align-items:center;gap:10px;padding:2px 6px;min-width:0}
+  .rh b,.ru b{display:block;font:600 14px var(--display);white-space:nowrap}
+  .rh span,.ru span{font-size:12px;color:var(--on-band-2);white-space:nowrap}
+  .rn{display:grid;gap:4px;margin-top:18px;flex:1;align-content:start}
+  .rn button,.rsw{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--on-band-2);text-align:start;font-size:15px}
+  .rn button .rx,.rsw .rx{flex:1}
+  .rn button:hover,.rsw:hover{background:rgba(255,255,255,.1);color:var(--on-band)}
+  .rn button[aria-current="page"]{background:rgba(255,255,255,.17);color:var(--on-band);font-weight:600}
+  .rn em{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--badge-bg);color:var(--badge-ink);font:700 12px/22px var(--body);text-align:center}
+  .rsw i{position:relative;width:42px;height:24px;border-radius:12px;background:rgba(255,255,255,.26);flex:none}
+  .rsw i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:var(--on-band);transition:inset-inline-start .2s cubic-bezier(.16,1,.3,1)}
+  .rsw[aria-checked="true"] i{background:var(--accent-mid)}
+  .rsw[aria-checked="true"] i::after{inset-inline-start:21px}
+  .ru{padding-top:12px;margin-top:6px;border-top:1px solid rgba(255,255,255,.18)}
+  .av{width:36px;height:36px;flex:none;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font:600 14px var(--display)}
+  .screen.web.mini .rail{width:72px;align-items:stretch}
+  .screen.web.mini .rx{display:none}
+  .screen.web.mini .rh,.screen.web.mini .ru{justify-content:center;padding-inline:0}
+  .screen.web.mini .rn button,.screen.web.mini .rsw{justify-content:center;padding:0}
+  .screen.web.mini .rsw i{display:none}
+  .screen.web.mini .rn em{position:absolute;top:4px;inset-inline-end:6px;min-width:18px;height:18px;font-size:11px;line-height:18px;padding:0 4px}
+  .screen.web .top{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);border-radius:0}
+  .screen.web .appbar{padding:12px 20px}
+  .screen.web .appbar h3{font-size:19px}
+  .screen.web .appbar p{color:var(--muted);font-size:13px}
+  .screen.web .top .ib{background:var(--sunk);color:var(--ink);border:1px solid var(--line)}
+  .screen.web .top .ib:hover{background:var(--accent-soft)}
+  .screen.web .top :focus-visible{outline-color:var(--accent)}
+  .screen.web .scroll{overflow-y:auto;padding:16px 20px 20px;background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--accent-mid) transparent}
+  .dash{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .dash .span{grid-column:1 / -1}
+  .dash .col{display:grid;gap:16px;min-width:0}
+  .dash .blk,.dash .blk:last-child{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--surface)}
+}
+@container fund (min-width:900px){
+  .dash{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1180px){
+  .roles{display:none}
+  .band{padding:14px 20px 6px}
+  .guide p{flex:0 1 auto}
+  .stage{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:24px}
+  .pane{display:block;flex:0 0 372px}
+  .pane.tab{flex:1 1 900px;max-width:1100px}
+  .cap{display:flex}
+  .screen{min-height:0;max-width:none;overflow:hidden;box-shadow:0 22px 44px -28px rgba(1,36,36,.5),0 2px 6px rgba(1,36,36,.07)}
+  .screen.phone{height:772px;border-radius:32px}
+  .pane.tab .screen.web{height:772px;border-radius:26px}
+  .top{border-radius:0}
+  .statusbar{display:flex}
+  .screen.phone .scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--accent-mid) transparent}
+  .bottom{position:static;border-radius:0}
+  .drawer-in{max-height:100%}
+  .dh{border-radius:0}
+  .pane.due .screen{outline:2px solid var(--accent);outline-offset:4px}
+}
+</style>
+<nav class="roles" role="tablist" aria-label="الواجهة المعروضة">
+  <button type="button" role="tab" data-act="tab" data-v="citizen" id="tab-citizen">المواطن</button>
+  <button type="button" role="tab" data-act="tab" data-v="merchant" id="tab-merchant">التاجر</button>
+  <button type="button" role="tab" data-act="tab" data-v="fund" id="tab-fund">الصندوق</button>
+</nav>
+
+<main class="stage">
+  <section class="pane" id="pane-citizen" aria-label="تطبيق المواطن">
+    <p class="cap"><b>تطبيق المواطن</b><span class="here" hidden>الخطوة التالية هنا</span></p>
+    <div class="screen phone" id="citizen"></div>
+  </section>
+  <section class="pane" id="pane-merchant" aria-label="تطبيق التاجر">
+    <p class="cap"><b>تطبيق التاجر</b><span class="here" hidden>الخطوة التالية هنا</span></p>
+    <div class="screen phone" id="merchant"></div>
+  </section>
+  <section class="pane tab" id="pane-fund" aria-label="لوحة الصندوق">
+    <p class="cap"><b>لوحة الصندوق · جهاز لوحي</b><span class="here" hidden>الخطوة التالية هنا</span></p>
+    <div class="screen web" id="fund"></div>
+  </section>
+</main>
+
+<script>
+/*LOGIC-START*/
+const ITEMS = [
+  {id:'oil',    name:'زيت الطهي',      unit:'لتر',  perPerson:3, price:4.5},
+  {id:'tomato', name:'معجون الطماطم',  unit:'علبة', perPerson:4, price:1.25},
+  {id:'sugar',  name:'السكر',          unit:'كغ',   perPerson:2, price:3},
+  {id:'flour',  name:'الدقيق',         unit:'كغ',   perPerson:4, price:1.5}
+];
+const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const MAX_FAILS = 3;
+
+function initialState() {
+  const zero = () => ({oil:0, tomato:0, sugar:0, flour:0});
+  return {
+    seq: 0, rejected: 0,
+    families: [
+      {id:'f1', name:'الأسرة التجريبية 1', members:6, status:'none', resId:null},
+      {id:'f2', name:'الأسرة التجريبية 2', members:4, status:'none', resId:null},
+      {id:'f3', name:'الأسرة التجريبية 3', members:8, status:'none', resId:null}
+    ],
+    // a = allocated to the fund, r = reserved (not yet picked up), d = delivered
+    markets: [
+      {id:'m1', name:'السوق التجريبي 1', fails:0, stock:{oil:{a:1000,r:620,d:300}, tomato:{a:2000,r:1100,d:700}, sugar:{a:800,r:500,d:260}, flour:{a:1600,r:900,d:550}}},
+      {id:'m2', name:'السوق التجريبي 2', fails:0, stock:{oil:{a:600,r:300,d:250},  tomato:{a:1200,r:600,d:500},  sugar:{a:400,r:250,d:142}, flour:{a:900,r:400,d:380}}},
+      {id:'m3', name:'السوق التجريبي 3', fails:0, stock:{oil:{a:800,r:200,d:100},  tomato:{a:1500,r:400,d:300},  sugar:{a:600,r:150,d:100}, flour:{a:1200,r:300,d:200}}}
+    ],
+    reservations: [], settlements: [],
+    comp: {m1:zero(), m2:zero(), m3:zero()},
+    log: [],
+    ui: {tab:'citizen', familyId:'f1', marketId:'m1', merchantMarketId:'m1', channel:'qr', verifiedResId:null, code:'', msg:null}
+  };
+}
+
+const famById = (s, id) => s.families.find(f => f.id === id);
+const mktById = (s, id) => s.markets.find(m => m.id === id);
+const resById = (s, id) => s.reservations.find(r => r.id === id);
+const quota = f => ITEMS.map(i => ({id:i.id, qty:i.perPerson * f.members, cost:i.perPerson * f.members * i.price}));
+const quotaTotal = f => quota(f).reduce((a, q) => a + q.cost, 0);
+const avail = (m, id) => m.stock[id].a - m.stock[id].r - m.stock[id].d;
+const shortages = (f, m) => quota(f).filter(q => q.qty > avail(m, q.id)).map(q => q.id);
+
+function addLog(s, who, text, now) { s.log.unshift({t: now(), who, text}); }
+
+function reserve(s, fid, mid, rng, now) {
+  const f = famById(s, fid), m = mktById(s, mid);
+  if (f.status === 'received') return {ok:false, reason:'received'};
+  if (f.status === 'reserved') return {ok:false, reason:'has'};
+  if (shortages(f, m).length) return {ok:false, reason:'short'};
+  let code;
+  do { code = String(Math.floor(rng() * 900000) + 100000); } while (s.reservations.some(r => r.code === code));
+  const q = quota(f);
+  q.forEach(x => { m.stock[x.id].r += x.qty; });
+  s.seq++;
+  const res = {id:'R' + String(s.seq).padStart(4, '0'), familyId:fid, marketId:mid, code, status:'active',
+               paid:false, posRef:null, items:q.map(x => ({id:x.id, qty:x.qty})), amount:quotaTotal(f)};
+  s.reservations.push(res);
+  f.status = 'reserved'; f.resId = res.id;
+  addLog(s, 'المواطن', f.name + ' حجزت حصتها لدى ' + m.name + ' (' + res.id + ')', now);
+  return {ok:true, res};
+}
+
+function verify(s, mid, code, now) {
+  const m = mktById(s, mid);
+  if (m.fails >= MAX_FAILS) return {ok:false, reason:'locked'};
+  const res = s.reservations.find(r => r.code === code);
+  if (!res) {
+    m.fails++; s.rejected++;
+    addLog(s, 'المنظومة', 'رمز غير صحيح لدى ' + m.name + ' (محاولة ' + m.fails + ' من ' + MAX_FAILS + ')', now);
+    return {ok:false, reason:'unknown', left: MAX_FAILS - m.fails};
+  }
+  if (res.status === 'received') {
+    s.rejected++;
+    addLog(s, 'المنظومة', 'رفض رمز مستعمل (' + res.id + ') لدى ' + m.name, now);
+    return {ok:false, reason:'used'};
+  }
+  if (res.status !== 'active') {
+    s.rejected++;
+    addLog(s, 'المنظومة', 'رفض رمز منتهٍ (' + res.id + ') لدى ' + m.name, now);
+    return {ok:false, reason:'expired'};
+  }
+  if (res.marketId !== mid) {
+    s.rejected++;
+    addLog(s, 'المنظومة', 'رفض رمز يخص سوقًا آخر (' + res.id + ') لدى ' + m.name, now);
+    return {ok:false, reason:'othermarket'};
+  }
+  m.fails = 0;
+  s.ui.verifiedResId = res.id;
+  addLog(s, 'التاجر', 'تحقق من الرمز لدى ' + m.name + ' (' + res.id + ')', now);
+  return {ok:true, res};
+}
+
+function pay(s, resId, now) {
+  const res = resById(s, resId);
+  if (!res || res.status !== 'active' || s.ui.verifiedResId !== resId || res.paid) return {ok:false};
+  res.paid = true;
+  res.posRef = 'POS-' + String(100000 + s.seq * 37 + s.reservations.indexOf(res)).slice(-6);
+  addLog(s, 'التاجر', 'دفع عبر POS بمرجع ' + res.posRef + ' (' + res.id + ')', now);
+  return {ok:true, res};
+}
+
+function handover(s, resId, now) {
+  const res = resById(s, resId);
+  if (!res || res.status !== 'active' || !res.paid) return {ok:false};
+  const m = mktById(s, res.marketId), f = famById(s, res.familyId);
+  res.items.forEach(x => {
+    m.stock[x.id].r -= x.qty;
+    m.stock[x.id].d += x.qty;
+    s.comp[m.id][x.id] += x.qty;
+  });
+  res.status = 'received';
+  f.status = 'received';
+  s.settlements.push({id:'S' + String(s.settlements.length + 1).padStart(4, '0'), resId:res.id, marketId:m.id, amount:res.amount, status:'pending'});
+  if (s.ui.verifiedResId === resId) s.ui.verifiedResId = null;
+  addLog(s, 'المنظومة', 'استلام موثق: خصم من المخزون وإنشاء حق تعويض وسجل تسوية (' + res.id + ')', now);
+  return {ok:true, res};
+}
+
+function release(s, resId, how, now) {
+  const res = resById(s, resId);
+  if (!res || res.status !== 'active' || res.paid) return {ok:false};
+  const m = mktById(s, res.marketId), f = famById(s, res.familyId);
+  res.items.forEach(x => { m.stock[x.id].r -= x.qty; });
+  res.status = how;
+  f.status = 'none'; f.resId = null;
+  if (s.ui.verifiedResId === resId) s.ui.verifiedResId = null;
+  addLog(s, how === 'expired' ? 'المنظومة' : 'المواطن',
+         (how === 'expired' ? 'انتهت مهلة الحجز' : 'أُلغي الحجز') + ' وعادت الكمية إلى المتاح (' + res.id + ')', now);
+  return {ok:true};
+}
+
+function approve(s, sid, now) {
+  const st = s.settlements.find(x => x.id === sid);
+  if (!st || st.status !== 'pending') return {ok:false};
+  st.status = 'approved';
+  addLog(s, 'الصندوق', 'اعتماد التسوية ' + st.id + ' من مستخدم غير مُنشئها', now);
+  return {ok:true};
+}
+
+function unlock(s, mid, now) {
+  mktById(s, mid).fails = 0;
+  addLog(s, 'الصندوق', 'فتح قفل المحاولات لدى ' + mktById(s, mid).name, now);
+}
+
+// 0 nothing yet, 1 reserved, 2 verified, 3 paid, 4 handed over, 5 settlement approved
+function stage(s, f) {
+  const res = f.resId ? resById(s, f.resId) : null;
+  if (!res) return 0;
+  if (res.status === 'received') {
+    const st = s.settlements.find(x => x.resId === res.id);
+    return st && st.status === 'approved' ? 5 : 4;
+  }
+  if (res.paid) return 3;
+  if (s.ui.verifiedResId === res.id) return 2;
+  return 1;
+}
+/*LOGIC-END*/
+
+if (typeof document !== 'undefined') {
+  // ---------- dates (the demo runs on today's real date) ----------
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const TODAY = new Date();
+  const addDays = n => { const d = new Date(TODAY); d.setDate(d.getDate() + n); return d; };
+  const mon = off => MONTHS[(TODAY.getMonth() + (off || 0) + 12) % 12];
+  const LAST = new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0);
+  const daysLeft = LAST.getDate() - TODAY.getDate();
+  const daysTxt = n => n === 0 ? 'اليوم' : n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? n + ' أيام' : n + ' يومًا';
+  const slots = () => [[1, 'غدًا', '10:00 – 12:00'], [1, 'غدًا', '16:00 – 18:00'], [2, 'بعد غد', '10:00 – 12:00']].map(x => {
+    const d = addDays(x[0]); return {day:x[1], time:x[2], wd:WD[d.getDay()], dnum:d.getDate(), mon:MONTHS[d.getMonth()]}; });
+  const THU = addDays(((4 - TODAY.getDay() + 7) % 7) || 7);
+  // other families' activity this cycle, consistent with the opening stock figures (synthetic)
+  const BASE = {m1:{wait:34, done:17}, m2:{wait:17, done:14}, m3:{wait:11, done:6}};
+
+  // ---------- state ----------
+  function fresh() {
+    const s = initialState();
+    Object.assign(s.ui, {cs:'home', ms:'home', fs:'home', drawer:null, danim:false, slot:0, band:window.matchMedia('(min-width:1180px)').matches});
+    s.nid = 0; s.notes = {fund:[]}; s.tickets = {};
+    const add = (k, title, body, tone, when, unread) => s.notes[k].push({id:++s.nid, title, body, tone, when, unread});
+    s.families.forEach(f => {
+      s.notes[f.id] = []; s.tickets[f.id] = [];
+      add(f.id, 'فُتح حجز حصة ' + mon(), 'يمكنكم حجز حصة الأسرة واختيار السوق وموعد الاستلام.', 'info', 'قبل يومين', true);
+      add(f.id, 'تحديث بيانات الأسرة', 'عدد الأفراد المعتمد ' + f.members + ' وفق السجل المدني.', 'ok', 'قبل 5 أيام', false);
+    });
+    s.markets.forEach(m => {
+      s.notes[m.id] = [];
+      ITEMS.forEach(i => { if (avail(m, i.id) / m.stock[i.id].a < 0.06) {
+        add(m.id, 'اقترب نفاد ' + i.name, 'المتاح ' + avail(m, i.id) + ' ' + i.unit + ' من ' + m.stock[i.id].a + '. أُرسل طلب التعويض إلى تاجر الجملة.', 'warn', 'قبل ساعة', true);
+        add('fund', i.name + ' قارب النفاد لدى ' + m.name, 'المتاح ' + avail(m, i.id) + ' ' + i.unit + ' من ' + m.stock[i.id].a + '.', 'warn', 'قبل ساعة', true);
+      } });
+      add(m.id, 'اكتملت المطابقة اليومية', 'لا فروقات بين المخصص والمحجوز والمستلم.', 'ok', 'اليوم 06:00', false);
+    });
+    add('fund', 'اكتملت المطابقة اليومية', 'لا فروقات في الأسواق الثلاثة.', 'ok', 'اليوم 06:00', false);
+    return s;
+  }
+  const root = document.documentElement;
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
+  try { const t = localStorage.getItem('fund-mock-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (e) {}
+  let state = fresh();
+  const el = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+  const money = n => n.toFixed(2) + ' د.ل';
+  const ic = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+  const say = (kind, text) => { state.ui.msg = {kind, text}; };
+  const note = m => '<div class="note ' + m.kind + '" role="status">' + ic(m.kind === 'ok' ? 'check' : 'alert') + '<span>' + m.text + '</span></div>';
+  const push = (k, title, body, tone) => state.notes[k].unshift({id:++state.nid, title, body, tone, when:now().slice(0, 5), unread:true});
+  const SKEY = {citizen:'cs', merchant:'ms', fund:'fs'};
+  const scr = r => state.ui[SKEY[r]];
+  const nkey = r => r === 'citizen' ? state.ui.familyId : r === 'merchant' ? state.ui.merchantMarketId : 'fund';
+  const unread = r => state.notes[nkey(r)].filter(n => n.unread).length;
+  const pendingAt = mid => state.settlements.filter(x => x.status === 'pending' && (!mid || x.marketId === mid));
+  const fam = () => famById(state, state.ui.familyId);
+  const curRes = () => { const f = fam(); return f.resId ? resById(state, f.resId) : null; };
+  const lowStock = (m, id) => avail(m, id) / m.stock[id].a < 0.06;
+  const qbar = (k, flash) => '<div class="qbar' + (flash ? ' flash' : '') + '" role="img" aria-label="مستلم ' + k.d + '، محجوز ' + k.r + '، متاح ' + (k.a - k.r - k.d) + ' من ' + k.a + '"><i class="d" style="width:' + (k.d / k.a * 100) + '%"></i><i class="r" style="width:' + (k.r / k.a * 100) + '%"></i></div>';
+  const LEGEND = '<span class="legend"><span><i class="d"></i>مستلم</span><span><i class="r"></i>محجوز</span><span><i></i>متاح</span></span>';
+  const tile = (d, m) => '<div class="tile" aria-hidden="true"><span>' + m + '</span><b class="num">' + d + '</b></div>';
+  const rowlink = (v, icon, t, sub) => '<button class="rowlink" type="button" data-act="go" data-v="' + v + '"><span class="rl-ic">' + ic(icon) + '</span><span class="rl-t">' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + ic('chev') + '</button>';
+  const LOGO = '<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" style="fill:var(--logo-bg)"/><rect x="9" y="11" width="22" height="5" rx="2.5" fill="#0e6266"/><rect x="9" y="18" width="15" height="5" rx="2.5" fill="#6fb0b3"/><rect x="9" y="25" width="9" height="5" rx="2.5" fill="#c9dcdc"/></svg>';
+  const SB = '<svg width="46" height="12" viewBox="0 0 46 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y=".5" width="3" height="11.5" rx="1"/><rect x="26.5" y="1.5" width="16" height="9" rx="2.5" fill="none" stroke="currentColor"/><rect x="28.5" y="3.5" width="10" height="5" rx="1"/><rect x="44" y="4.5" width="1.6" height="3" rx=".8"/></svg>';
+  const STEPS = ['الحجز', 'التحقق', 'الدفع', 'التسليم', 'التسوية'];
+  const HINTS = [
+    {role:'citizen',  text:'المواطن يختار السوق والموعد ويحجز حصته',  sub:'يرى الكمية والسعر قبل أي التزام'},
+    {role:'merchant', text:'التاجر يُدخل رمز الاستلام ويتحقق',          sub:'المنظومة تتحقق من الأسرة والسوق وحالة الحجز'},
+    {role:'merchant', text:'التاجر يسجّل الدفع عبر POS',                sub:'في النظام الحقيقي تصل نتيجة الدفع من الجهاز'},
+    {role:'merchant', text:'التاجر يؤكد تسليم الحصة',                   sub:'يُخصم المخزون ويُنشأ حق التعويض وسجل التسوية'},
+    {role:'fund',     text:'الصندوق يعتمد التسوية',                     sub:'لا دفع إلا عن كمية استُلمت فعلًا'},
+    {role:'citizen',  text:'اكتملت الدورة',                             sub:'انتقل إلى أسرة أخرى لتكرارها'}
+  ];
+  const NAV = {
+    citizen: [['home', 'الرئيسية', 'home'], ['quota', 'حصتي', 'basket'], ['notifs', 'الإشعارات', 'bell'], ['history', 'سجل الاستلام', 'clock'], ['support', 'مركز خدمات المواطن', 'chat'], ['family', 'بيانات الأسرة', 'users']],
+    merchant: [['home', 'الرئيسية', 'home'], ['handover', 'تسليم حصة', 'code'], ['stock', 'المخزون والتعويض', 'box'], ['settle', 'التسويات', 'receipt'], ['notifs', 'الإشعارات', 'bell']],
+    fund: [['home', 'الرئيسية', 'home'], ['stock', 'المخزون والتعويض', 'box'], ['settle', 'التسويات', 'receipt'], ['audit', 'سجل التدقيق', 'shield'], ['notifs', 'التنبيهات', 'bell']]
+  };
+  const ident = r => r === 'citizen' ? {name:fam().name, sub:fam().members + ' أفراد · حساب رب الأسرة'}
+    : r === 'merchant' ? {name:mktById(state, state.ui.merchantMarketId).name, sub:'تاجر معتمد · حصة الصندوق'}
+    : {name:'إدارة الصندوق', sub:'مشرف التسويات والمخزون'};
+
+  // ---------- shared shell: status bar, app bar, drawer ----------
+  function drawer(role) {
+    const id = ident(role), cur = scr(role);
+    return '<button class="scrim" type="button" data-act="drawer" data-v="" aria-label="إغلاق القائمة"></button>' +
+      '<nav class="drawer' + (state.ui.danim ? ' in' : '') + '" aria-label="القائمة الرئيسية"><div class="drawer-in"><div class="dh">' + LOGO + '<div><b>' + id.name + '</b><span>' + id.sub + '</span></div>' +
+      '<button class="ib" type="button" data-act="drawer" data-v="" aria-label="إغلاق القائمة">' + ic('x') + '</button></div><div class="dn">' +
+      NAV[role].map(n => { const cnt = n[0] === 'notifs' ? unread(role) : n[0] === 'settle' ? pendingAt(role === 'merchant' ? state.ui.merchantMarketId : null).length : 0;
+        return '<button type="button" data-act="go" data-v="' + role + ':' + n[0] + '"' + (n[0] === cur ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + n[1] + '</span>' + (cnt ? '<em class="num">' + cnt + '</em>' : '') + '</button>'; }).join('') +
+      '</div><button class="sw" type="button" role="switch" aria-checked="' + isDark() + '" data-act="theme">' + ic('moon') + '<span>الوضع الداكن</span><i aria-hidden="true"></i></button><p class="df">صندوق دعم وخدمات المواطن</p></div></nav>';
+  }
+  function rail() {
+    const cur = scr('fund');
+    return '<nav class="rail" aria-label="القائمة الرئيسية"><div class="rh">' + LOGO + '<div class="rx"><b>صندوق دعم المواطن</b><span>لوحة الإدارة</span></div></div><div class="rn">' +
+      NAV.fund.map(n => { const cnt = n[0] === 'notifs' ? unread('fund') : n[0] === 'settle' ? pendingAt(null).length : 0;
+        return '<button type="button" data-act="go" data-v="fund:' + n[0] + '"' + (n[0] === cur ? ' aria-current="page"' : '') + ' aria-label="' + n[1] + (cnt ? '، ' + cnt : '') + '">' + ic(n[2]) + '<span class="rx">' + n[1] + '</span>' + (cnt ? '<em class="num">' + cnt + '</em>' : '') + '</button>'; }).join('') + '</div>' +
+      '<button class="rsw" type="button" role="switch" aria-checked="' + isDark() + '" data-act="theme" aria-label="الوضع الداكن">' + ic('moon') + '<span class="rx">الوضع الداكن</span><i aria-hidden="true"></i></button>' +
+      '<div class="ru"><span class="av" aria-hidden="true">م</span><div class="rx"><b>مشرف التسويات</b><span>إدارة الصندوق</span></div></div></nav>';
+  }
+  function shell(role, o) {
+    const u = unread(role), open = state.ui.drawer === role, bell = role === 'fund' ? 'التنبيهات' : 'الإشعارات';
+    const web = role === 'fund';
+    return (web ? rail() + '<div class="main">' : '') + '<div class="top">' + (role !== 'fund' ? '<div class="statusbar" aria-hidden="true"><span class="num">' + now().slice(0, 5) + '</span>' + SB + '</div>' : '') +
+      '<header class="appbar"><button class="ib" type="button" data-act="drawer" data-v="' + role + '" aria-label="القائمة" aria-expanded="' + open + '">' + ic('menu') + '</button>' +
+      '<div class="tt"><h3>' + o.title + '</h3>' + (o.sub ? '<p>' + o.sub + '</p>' : '') + '</div>' +
+      '<button class="ib" type="button" data-act="go" data-v="' + role + ':notifs" aria-label="' + bell + (u ? '، ' + u + ' غير مقروءة' : '') + '">' + ic('bell') + (u ? '<span class="badge num">' + u + '</span>' : '') + '</button></header>' + (o.hello || '') + '</div>' +
+      '<div class="scroll' + (o.hello ? ' lift' : '') + '">' + o.body + '</div>' +
+      (o.bottom ? '<div class="bottom' + (o.flow ? ' flow' : '') + '">' + o.bottom + '</div>' : '') + (web ? '</div>' : '') + (open ? drawer(role) : '');
+  }
+  function notifList(k, limit) {
+    const list = state.notes[k].slice(0, limit || 99);
+    if (!list.length) return '<p class="empty">لا إشعارات بعد.</p>';
+    return '<ul class="nts">' + list.map(n => '<li class="nt' + (n.unread ? ' un' : '') + '"><span class="ni ' + n.tone + '">' + ic(n.tone === 'ok' ? 'check' : n.tone === 'warn' ? 'alert' : 'info') + '</span><b>' + n.title + '</b><time>' + n.when + '</time><p>' + n.body + '</p></li>').join('') + '</ul>';
+  }
+  const notifBlock = (role, title) => '<section class="blk"><h4>' + title + '<button class="more" type="button" data-act="go" data-v="' + role + ':notifs">عرض الكل</button></h4>' + notifList(nkey(role), 2) + '</section>';
+
+  // ---------- presenter strip ----------
+  function renderBand() {
+    const s = state, f = fam(), n = stage(s, f), h = HINTS[n];
+    el('band').classList.toggle('min', !s.ui.band);
+    el('band-tgl').textContent = s.ui.band ? 'إخفاء' : 'إظهار الأدوات';
+    el('theme-btn').innerHTML = ic(isDark() ? 'sun' : 'moon') + '<span>' + (isDark() ? 'الوضع الفاتح' : 'الوضع الداكن') + '</span>';
+    el('family-select').innerHTML = s.families.map(x => '<option value="' + x.id + '"' + (x.id === f.id ? ' selected' : '') + '>' + x.name + ' · ' + x.members + ' أفراد</option>').join('');
+    el('merchant-market').innerHTML = s.markets.map(x => '<option value="' + x.id + '"' + (x.id === s.ui.merchantMarketId ? ' selected' : '') + '>' + x.name + '</option>').join('');
+    el('track').innerHTML = STEPS.map((name, i) => '<li class="' + (i < n ? 'done' : i === n ? 'now' : '') + '"' + (i === n ? ' aria-current="step"' : '') + '>' + name + '</li>').join('');
+    el('hint').innerHTML = h.text + '<small>' + h.sub + '</small>';
+    el('next-btn').innerHTML = ic('play') + (n === 5 ? 'الأسرة التالية' : 'نفّذ الخطوة');
+    const cur = curRes(), mm = mktById(s, s.ui.merchantMarketId);
+    const b = (a, label, on) => '<button type="button" data-act="' + a + '"' + (on ? '' : ' disabled') + '>' + label + '</button>';
+    el('scn-list').innerHTML =
+      b('s-wrong', 'رمز خاطئ', true) +
+      b('s-reuse', 'إعادة استعمال رمز مستلم', s.reservations.some(r => r.status === 'received')) +
+      b('s-other', 'رمز صحيح في سوق آخر', !!cur && cur.status === 'active') +
+      b('s-expire', 'انتهاء مهلة الحجز', !!cur && cur.status === 'active' && !cur.paid) +
+      b('s-short', 'سوق لا تكفي كميته', s.families.some(x => x.status === 'none' && shortages(x, mktById(s, 'm2')).length)) +
+      b('s-unlock', 'فتح قفل المحاولات', mm.fails >= MAX_FAILS);
+    ['citizen', 'merchant', 'fund'].forEach(t => {
+      const on = s.ui.tab === t, due = h.role === t && n < 5;
+      el('pane-' + t).classList.toggle('on', on);
+      el('pane-' + t).classList.toggle('due', due);
+      el('pane-' + t).querySelector('.here').hidden = !due;
+      el('tab-' + t).setAttribute('aria-selected', String(on));
+      el('tab-' + t).classList.toggle('due', due);
+    });
+  }
+
+  // ---------- citizen app ----------
+  function renderCitizen() {
+    const s = state, f = fam(), m = mktById(s, s.ui.marketId), res = curRes(), v = scr('citizen'), n = stage(s, f);
+    const lines = '<ul class="lines">' + quota(f).map(q => '<li><span>' + ITEM[q.id].name + '<small>' + ITEM[q.id].perPerson + ' ' + ITEM[q.id].unit + ' للفرد</small></span><span class="q num">' + q.qty + ' ' + ITEM[q.id].unit + '</span><span class="p num">' + q.cost.toFixed(2) + '</span></li>').join('') + '</ul>';
+    let o;
+    if (v === 'home') {
+      let card;
+      if (f.status === 'none') card = '<div class="nx">' + tile(LAST.getDate(), mon()) + '<div class="nxd"><strong>آخر موعد لحجز حصة ' + mon() + '</strong><span>' + WD[LAST.getDay()] + ' ' + LAST.getDate() + ' ' + mon() + '</span><span class="pill warn">بقي ' + daysTxt(daysLeft) + '</span></div></div>' +
+        '<button class="cta center sm" type="button" data-act="go" data-v="citizen:quota">احجز حصة ' + mon() + '</button>';
+      else if (f.status === 'reserved' && res) card = '<div class="nx">' + tile(res.slot.dnum, res.slot.mon) + '<div class="nxd"><strong>' + res.slot.day + ' · <bdi>' + res.slot.time + '</bdi></strong><span>استلام الحصة · ' + mktById(s, res.marketId).name + '</span>' +
+        (res.paid ? '<span class="pill ok">' + ic('check') + 'تم الدفع</span>' : '<span class="pill">بانتظار الاستلام</span>') + '</div></div>' +
+        '<button class="cta center sm" type="button" data-act="go" data-v="citizen:quota">عرض رمز الاستلام</button>';
+      else card = '<div class="nx">' + tile(1, mon(1)) + '<div class="nxd"><strong>فتح حجز حصة ' + mon(1) + '</strong><span>1 ' + mon(1) + ' · بعد ' + daysTxt(daysLeft + 1) + '</span><span class="pill ok">' + ic('check') + 'استُلمت حصة ' + mon() + '</span></div></div>';
+      const st = f.status === 'none' ? 'لم تُحجز بعد' : f.status === 'received' ? 'استُلمت' : res && res.paid ? 'تم الدفع' : 'محجوزة';
+      o = {title:'الرئيسية', hello:'<div class="hello"><h3>مرحبًا، ' + f.name + '</h3><p>' + f.members + ' أفراد · دورة ' + mon() + '</p></div>',
+        body:'<section class="next"><h4>الموعد القادم</h4>' + card + '</section>' +
+          '<section class="blk"><h4>حصة ' + mon() + '<span>' + st + '</span></h4><ol class="mini"><li class="' + (n >= 1 ? 'done' : '') + '">الحجز</li><li class="' + (n >= 3 ? 'done' : '') + '">الدفع</li><li class="' + (n >= 4 ? 'done' : '') + '">الاستلام</li></ol>' +
+          '<div class="total"><span>4 سلع بسعر التكلفة</span><b class="num">' + money(quotaTotal(f)) + '</b></div></section>' +
+          notifBlock('citizen', 'آخر الإشعارات') +
+          '<section class="blk">' + rowlink('citizen:quota', 'basket', 'حصتي', 'السلة والسوق وموعد الاستلام') + rowlink('citizen:history', 'clock', 'سجل الاستلام', 'الدورات السابقة') + rowlink('citizen:support', 'chat', 'مركز خدمات المواطن', 'أسئلة شائعة وطلب مساعدة') + '</section>'};
+    } else if (v === 'quota' && f.status === 'none') {
+      const short = shortages(f, m), sl = slots();
+      o = {title:'حصتي', sub:'حصة ' + mon() + ' · لم تُحجز',
+        body:'<section class="blk"><h4>سلة هذا الشهر</h4>' + lines + '<div class="total"><span>الإجمالي بسعر التكلفة</span><b class="num">' + money(quotaTotal(f)) + '</b></div></section>' +
+          '<section class="blk"><h4 id="mk-h">السوق</h4><div class="opts" role="radiogroup" aria-labelledby="mk-h">' +
+          s.markets.map(x => { const sh = shortages(f, x);
+            return '<button type="button" class="opt" role="radio" aria-checked="' + (x.id === m.id) + '" data-act="market" data-v="' + x.id + '"><span class="nm">' + x.name + '</span><span class="st' + (sh.length ? ' warn' : '') + '">' + (sh.length ? 'لا يكفي: ' + sh.map(id => ITEM[id].name).join('، ') : 'الحصة كاملة متوفرة') + '</span></button>'; }).join('') + '</div></section>' +
+          '<section class="blk"><h4 id="sl-h">موعد الاستلام</h4><div class="slotsel" role="radiogroup" aria-labelledby="sl-h">' +
+          sl.map((x, i) => '<button type="button" role="radio" aria-checked="' + (i === (s.ui.slot || 0)) + '" data-act="slot" data-v="' + i + '"><b>' + x.day + '</b><span class="num">' + x.time + '</span></button>').join('') + '</div>' +
+          '<p class="fine">' + sl[s.ui.slot || 0].wd + ' ' + sl[s.ui.slot || 0].dnum + ' ' + sl[s.ui.slot || 0].mon + '. يبقى الحجز صالحًا حتى نهاية يوم الموعد.</p></section>',
+        bottom:'<div class="foot">' + (short.length ? note({kind:'warn', text:'الكمية المتاحة في هذا السوق لا تكفي. اختر سوقًا آخر.'}) : '') +
+          '<button class="cta" type="button" data-act="reserve"' + (short.length ? ' disabled' : '') + '><span>احجز الحصة</span><span class="num">' + money(quotaTotal(f)) + '</span></button></div>'};
+    } else if (v === 'quota' && f.status === 'reserved' && res) {
+      const rm = mktById(s, res.marketId), ch = s.ui.channel;
+      let t = '<section class="ticket"><div class="seg" role="group" aria-label="قناة وصول الرمز">' +
+        [['qr', 'التطبيق'], ['sms', 'رسالة نصية'], ['ussd', 'USSD']].map(c => '<button type="button" data-act="chan" data-v="' + c[0] + '" aria-pressed="' + (ch === c[0]) + '">' + c[1] + '</button>').join('') + '</div>';
+      if (ch === 'qr') t += '<canvas class="qr" id="qr" width="148" height="148" role="img" aria-label="رمز QR للاستلام"></canvas><div class="code num">' + res.code + '</div>';
+      if (ch === 'sms') t += '<div class="sms">رمز استلام حصتكم <b class="num" dir="ltr">' + res.code + '</b>. صالح لمرة واحدة لدى ' + rm.name + '.</div>';
+      if (ch === 'ussd') t += '<div class="ussd">1 › حصتي هذا الشهر<br>2 › الحجز وأقرب سوق<br>3 › رمز الاستلام: <b dir="ltr">' + res.code + '</b><br>4 › حالة الحجز: ' + (res.paid ? 'تم الدفع' : 'محجوزة') + '</div>';
+      t += '<dl class="kv"><div><dt>الموعد</dt><dd>' + res.slot.day + ' · <bdi>' + res.slot.time + '</bdi></dd></div><div><dt>السوق</dt><dd>' + rm.name + '</dd></div><div><dt>رقم الحجز</dt><dd><bdi>' + res.id + '</bdi></dd></div><div><dt>المبلغ عند الاستلام</dt><dd class="num">' + money(res.amount) + '</dd></div></dl>' +
+        '<p class="fine" style="margin:0">الرمز صالح لمرة واحدة، ولدى هذا السوق فقط.</p></section>';
+      o = {title:'حصتي', sub:'حصة ' + mon() + ' · ' + (res.paid ? 'تم الدفع' : 'محجوزة'), body:t, flow:true,
+        bottom:'<div class="foot">' + (res.paid ? note({kind:'ok', text:'تم الدفع. بانتظار تأكيد التسليم من التاجر.'}) : '<button class="link" type="button" data-act="cancel">إلغاء الحجز</button>') + '</div>'};
+    } else if (v === 'quota' && res) {
+      o = {title:'حصتي', sub:'حصة ' + mon() + ' · استُلمت', flow:true,
+        body:'<section class="ticket"><div class="done-mark">' + ic('check') + '</div><h4 style="font-size:18px">استُلمت حصة ' + mon() + '</h4>' +
+          '<dl class="kv"><div><dt>السوق</dt><dd>' + mktById(s, res.marketId).name + '</dd></div><div><dt>مرجع الدفع</dt><dd><bdi>' + res.posRef + '</bdi></dd></div><div><dt>المبلغ</dt><dd class="num">' + money(res.amount) + '</dd></div></dl></section>' +
+          '<section class="blk"><h4>ما استلمته</h4>' + lines + '</section>',
+        bottom:'<div class="foot">' + note({kind:'ok', text:'تُفتح حصة ' + mon(1) + ' في 1 ' + mon(1) + '.'}) + '</div>'};
+    } else if (v === 'notifs') {
+      o = {title:'الإشعارات', sub:unread('citizen') ? unread('citizen') + ' غير مقروءة' : 'كلها مقروءة', body:'<section class="blk">' + notifList(f.id) + '</section>'};
+    } else if (v === 'history') {
+      const cur = f.status === 'received' ? '<span class="pill ok">' + ic('check') + 'استُلمت</span>' : f.status === 'reserved' ? '<span class="pill">محجوزة</span>' : '<span class="pill warn">لم تُحجز</span>';
+      o = {title:'سجل الاستلام', sub:f.name,
+        body:'<section class="blk"><ul class="rows"><li><span><b>حصة ' + mon() + '</b><small class="num">' + money(quotaTotal(f)) + '</small></span>' + cur + '</li>' +
+          [-1, -2].map(k => '<li><span><b>حصة ' + mon(k) + '</b><small class="num">السوق التجريبي 1 · ' + money(quotaTotal(f)) + '</small></span><span class="pill ok">' + ic('check') + 'استُلمت</span></li>').join('') + '</ul></section>'};
+    } else if (v === 'support') {
+      const tk = s.tickets[f.id];
+      o = {title:'مركز خدمات المواطن', sub:'نرد على استفساراتكم ونتابع طلباتكم',
+        body:'<section class="blk"><h4>طلباتي</h4>' + (tk.length ? '<ul class="rows">' + tk.map(x => '<li><span><b>' + x.title + '</b><small><bdi>' + x.id + '</bdi> · ' + x.when + '</small></span><span class="pill">قيد المتابعة</span></li>').join('') + '</ul>' : '<p class="empty">لا طلبات مفتوحة.</p>') +
+          '<button class="btn" type="button" data-act="callback" style="margin-top:12px;width:100%;min-height:46px">اطلب معاودة اتصال</button><p class="fine">يتصل بكم المركز على الرقم المسجل باسم رب الأسرة.</p></section>' +
+          '<section class="blk faq"><h4>أسئلة شائعة</h4>' +
+          [['كيف أحصل على رمز الاستلام دون إنترنت؟', 'يصلكم الرمز برسالة نصية إلى الرقم المسجل، أو تطلبونه من قائمة USSD من أي هاتف.'],
+           ['ماذا لو لم أحضر في الموعد؟', 'يبقى الحجز حتى نهاية يوم الموعد، ثم يُلغى تلقائيًا وتعود الكمية إلى المتاح، ويمكنكم الحجز من جديد.'],
+           ['هل يستطيع غيري استعمال رمزي؟', 'الرمز مرتبط بأسرتكم وبحجز واحد وسوق واحد، ويصلح لمرة واحدة فقط. لا تشاركوه مع أحد، والمركز لا يطلبه منكم.'],
+           ['تغيّر رقم هاتفي أو عدد أفراد أسرتي', 'اطلبوا معاودة اتصال. يحيل المركز الطلب إلى الاتصالات أو السجل المدني ويتابعه برقم متابعة حتى إغلاقه.']]
+            .map(q => '<details><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>').join('') + '</section>'};
+    } else {
+      const ch = s.ui.channel;
+      o = {title:'بيانات الأسرة', sub:'المصدر: السجل المدني',
+        body:'<section class="blk"><dl class="kv"><div><dt>رب الأسرة</dt><dd>' + f.name + '</dd></div><div><dt>عدد الأفراد المعتمد</dt><dd class="num">' + f.members + '</dd></div><div><dt>الرقم الوطني</dt><dd><bdi>•••• •••• ' + (4100 + f.members * 97) + '</bdi></dd></div><div><dt>الهاتف المسجل</dt><dd><bdi>09• ••• ••' + (30 + f.members) + '</bdi></dd></div></dl></section>' +
+          '<section class="blk"><h4>طريقة استلام الرمز</h4><div class="seg" role="group" aria-label="طريقة استلام الرمز">' +
+          [['qr', 'التطبيق'], ['sms', 'رسالة نصية'], ['ussd', 'USSD']].map(c => '<button type="button" data-act="chan" data-v="' + c[0] + '" aria-pressed="' + (ch === c[0]) + '">' + c[1] + '</button>').join('') + '</div>' +
+          '<p class="fine">لتصحيح أي بيان تواصلوا مع مركز خدمات المواطن.</p></section>'};
+    }
+    el('citizen').innerHTML = shell('citizen', o);
+    const cv = el('qr');
+    if (cv && res) drawQR(cv, res.code);
+  }
+
+  // ---------- merchant app ----------
+  function renderMerchant() {
+    const s = state, m = mktById(s, s.ui.merchantMarketId), v = scr('merchant');
+    const vr = s.ui.verifiedResId ? resById(s, s.ui.verifiedResId) : null;
+    const open = vr && vr.marketId === m.id && vr.status === 'active';
+    const locked = m.fails >= MAX_FAILS;
+    const act = s.reservations.filter(r => r.status === 'active' && r.marketId === m.id);
+    const done = s.reservations.filter(r => r.status === 'received' && r.marketId === m.id);
+    const mine = s.settlements.filter(x => x.marketId === m.id);
+    const sum = st => mine.filter(x => x.status === st).reduce((a, x) => a + x.amount, 0);
+    let o;
+    if (v === 'home') {
+      const nx = act[0], sl = slots()[0];
+      const card = nx ? '<div class="nx">' + tile(nx.slot.dnum, nx.slot.mon) + '<div class="nxd"><strong>' + nx.slot.day + ' · <bdi>' + nx.slot.time + '</bdi></strong><span>' + famById(s, nx.familyId).name + ' · ' + money(nx.amount) + '</span>' +
+          (nx.paid ? '<span class="pill ok">' + ic('check') + 'تم الدفع</span>' : '<span class="pill">بانتظار الاستلام</span>') + '</div></div>'
+        : '<div class="nx">' + tile(sl.dnum, sl.mon) + '<div class="nxd"><strong>' + sl.day + ' · <bdi>' + sl.time + '</bdi></strong><span>فترة الاستلام القادمة</span><span class="pill num">' + BASE[m.id].wait + ' حجزًا بانتظار الاستلام</span></div></div>';
+      const lows = ITEMS.filter(i => lowStock(m, i.id));
+      o = {title:'الرئيسية', hello:'<div class="hello"><h3>' + m.name + '</h3><p>تاجر معتمد · دورة ' + mon() + '</p></div>',
+        body:'<section class="next"><h4>الموعد القادم</h4>' + card + '</section>' +
+          '<section class="blk"><h4>هذه الدورة</h4><dl class="stats three"><div><dt>استلامات موثقة</dt><dd class="num">' + (BASE[m.id].done + done.length) + '</dd></div><div><dt>بانتظار الاستلام</dt><dd class="num">' + (BASE[m.id].wait + act.length) + '</dd></div><div><dt>للتسوية (د.ل)</dt><dd class="num">' + sum('pending').toFixed(2) + '</dd></div></dl></section>' +
+          '<section class="blk"><h4>المخزون<button class="more" type="button" data-act="go" data-v="merchant:stock">التفاصيل</button></h4>' +
+          (lows.length ? '<div class="stock">' + lows.map(i => '<div class="it"><div class="hd"><b>' + i.name + '</b><span class="num"><span class="low">قارب النفاد</span> متاح ' + avail(m, i.id) + ' ' + i.unit + '</span></div>' + qbar(m.stock[i.id], s.ui.flash === m.id) + '</div>').join('') + '</div>'
+                       : '<p class="empty">كل السلع ضمن الحد الآمن.</p>') + '</section>' +
+          notifBlock('merchant', 'آخر الإشعارات'),
+        bottom:'<div class="foot"><button class="cta center" type="button" data-act="go" data-v="merchant:handover">تسليم حصة</button></div>'};
+    } else if (v === 'handover' && open) {
+      const vf = famById(s, vr.familyId);
+      o = {title:'تسليم حصة', sub:vf.name + ' · ' + vf.members + ' أفراد',
+        body:'<section class="blk"><h4><b>' + vr.slot.day + ' · <bdi>' + vr.slot.time + '</bdi></b><span><bdi>' + vr.id + '</bdi></span></h4>' + (s.ui.msg ? note(s.ui.msg) : '') +
+          '<ul class="lines">' + vr.items.map(x => '<li><span>' + ITEM[x.id].name + '</span><span class="q num">' + x.qty + ' ' + ITEM[x.id].unit + '</span><span></span></li>').join('') + '</ul>' +
+          '<div class="total"><span>' + (vr.paid ? 'المدفوع عبر POS' : 'المطلوب دفعه') + '</span><b class="num">' + money(vr.amount) + '</b></div>' +
+          (vr.paid ? '<p class="fine">مرجع العملية <bdi>' + vr.posRef + '</bdi></p>' : '') + '</section>',
+        bottom:'<div class="foot">' + (vr.paid ? '<button class="cta center" type="button" data-act="handover">تأكيد تسليم الحصة</button>'
+          : '<button class="cta center" type="button" data-act="pay">تسجيل الدفع عبر POS</button><button class="link calm" type="button" data-act="unverify">رجوع</button>') + '</div>'};
+    } else if (v === 'handover') {
+      const code = s.ui.code || '';
+      o = {title:'تسليم حصة', sub:m.name,
+        body:'<section class="blk"><h4 style="justify-content:center">أدخل رمز الاستلام الذي يبرزه المواطن</h4>' +
+          '<div class="slots" role="img" aria-label="الرمز المدخل: ' + (code || 'فارغ') + '">' + [0, 1, 2, 3, 4, 5].map(i => '<span class="' + (code[i] ? 'f' : '') + '">' + (code[i] || '') + '</span>').join('') + '</div>' +
+          '<div style="max-width:320px;margin:12px auto 0">' + (locked ? note({kind:'bad', text:'أُوقف الإدخال بعد 3 محاولات خاطئة. يفتحه الصندوق.'}) : s.ui.msg ? note(s.ui.msg) : '') + '</div>' +
+          '<div class="keys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => '<button type="button" data-act="key" data-v="' + d + '"' + (locked ? ' disabled' : '') + '>' + d + '</button>').join('') +
+          '<button type="button" data-act="bksp" aria-label="حذف رقم"' + (locked ? ' disabled' : '') + '>' + ic('bksp') + '</button>' +
+          '<button type="button" data-act="key" data-v="0"' + (locked ? ' disabled' : '') + '>0</button>' +
+          '<button type="button" class="ok" data-act="verify"' + (locked || code.length !== 6 ? ' disabled' : '') + '>تحقق</button></div></section>'};
+    } else if (v === 'stock') {
+      const c = s.comp[m.id];
+      o = {title:'المخزون والتعويض', sub:m.name,
+        body:'<section class="blk"><h4>حصة الصندوق' + LEGEND + '</h4><div class="stock">' +
+          ITEMS.map(i => { const k = m.stock[i.id], av = avail(m, i.id);
+            return '<div class="it"><div class="hd"><b>' + i.name + '</b><span class="num">' + (lowStock(m, i.id) ? '<span class="low">قارب النفاد</span> ' : '') + 'متاح ' + av + ' ' + i.unit + '</span></div>' + qbar(k, s.ui.flash === m.id) +
+              '<p class="nums num">مخصص ' + k.a + ' · محجوز ' + k.r + ' · مستلم ' + k.d + '</p></div>'; }).join('') + '</div><p class="fine">المتاح = المخصص − المحجوز − المستلم.</p></section>' +
+          '<section class="blk"><h4>رصيد التعويض<span>من تاجر الجملة</span></h4><dl class="kv">' + ITEMS.map(i => '<div><dt>' + i.name + '</dt><dd class="num">' + c[i.id] + ' ' + i.unit + '</dd></div>').join('') + '</dl>' +
+          '<p class="fine">كل كمية تُسلَّم من حصة الصندوق يعيدها تاجر الجملة إلى الرف بمثلها.</p></section>'};
+    } else if (v === 'settle') {
+      o = {title:'التسويات', sub:m.name,
+        body:'<section class="blk"><dl class="stats"><div><dt>بانتظار الاعتماد</dt><dd class="num">' + money(sum('pending')) + '</dd></div><div><dt>معتمد هذه الدورة</dt><dd class="num">' + money(sum('approved')) + '</dd></div></dl></section>' +
+          '<section class="blk"><h4>كشف التسوية</h4>' + (mine.length ? '<ul class="rows">' + mine.map(x => '<li><span><b class="num">' + money(x.amount) + '</b><small><bdi>' + x.id + '</bdi> عن <bdi>' + x.resId + '</bdi></small></span>' +
+            (x.status === 'approved' ? '<span class="pill ok">' + ic('check') + 'معتمدة</span>' : '<span class="pill warn">بانتظار الاعتماد</span>') + '</li>').join('') + '</ul>' : '<p class="empty">لا تسويات جديدة. تظهر هنا بعد كل استلام موثق.</p>') +
+          '<p class="fine">تُحتسب التسوية عن الكميات التي استلمها المواطن فقط.</p></section>'};
+    } else {
+      o = {title:'الإشعارات', sub:unread('merchant') ? unread('merchant') + ' غير مقروءة' : 'كلها مقروءة', body:'<section class="blk">' + notifList(m.id) + '</section>'};
+    }
+    el('merchant').innerHTML = shell('merchant', o);
+  }
+
+  // ---------- fund console ----------
+  function renderFund() {
+    const s = state, v = scr('fund');
+    const active = s.reservations.filter(r => r.status === 'active').length + 62;
+    const done = s.reservations.filter(r => r.status === 'received').length + 37;
+    const pend = pendingAt(null), pending = pend.reduce((a, x) => a + x.amount, 0);
+    const approved = s.settlements.filter(x => x.status === 'approved').reduce((a, x) => a + x.amount, 0);
+    const tot = id => s.markets.reduce((a, m) => a + s.comp[m.id][id], 0);
+    let o;
+    if (v === 'home') {
+      const todo = [];
+      if (pend.length) todo.push('<li><span><b>' + (pend.length === 1 ? 'تسوية واحدة بانتظار الاعتماد' : pend.length + ' تسويات بانتظار الاعتماد') + '</b><small class="num">' + money(pending) + '</small></span><button class="btn" type="button" data-act="go" data-v="fund:settle">مراجعة</button></li>');
+      s.markets.forEach(m => { if (m.fails >= MAX_FAILS) todo.push('<li><span><b>قفل المحاولات لدى ' + m.name + '</b><small>3 رموز خاطئة متتالية</small></span><button class="btn" type="button" data-act="unlockm" data-v="' + m.id + '">فتح القفل</button></li>'); });
+      s.markets.forEach(m => ITEMS.forEach(i => { if (lowStock(m, i.id)) todo.push('<li><span><b>' + i.name + ' لدى ' + m.name + '</b><small class="num">المتاح ' + avail(m, i.id) + ' ' + i.unit + ' من ' + m.stock[i.id].a + '</small></span><span class="low">قارب النفاد</span></li>'); }));
+      o = {title:'لوحة الصندوق', sub:'دورة ' + mon() + ' · ' + WD[TODAY.getDay()] + ' ' + TODAY.getDate() + ' ' + mon(),
+        body:'<div class="dash"><section class="blk span"><dl class="stats"><div><dt>حجوزات نشطة</dt><dd class="num">' + active + '</dd></div><div><dt>استلامات موثقة</dt><dd class="num">' + done + '</dd></div>' +
+          '<div><dt>بانتظار الاعتماد</dt><dd class="num">' + money(pending) + '</dd></div><div><dt>محاولات مرفوضة</dt><dd class="num">' + s.rejected + '</dd></div></dl></section>' +
+          '<div class="col"><section class="blk"><h4>الموعد القادم</h4><div class="nx">' + tile(TODAY.getDate(), mon()) + '<div class="nxd"><strong>المطابقة اليومية · <bdi>23:59</bdi></strong><span>مقارنة المخصص والمحجوز والمستلم في كل الأسواق</span></div></div>' +
+          '<ul class="rows" style="margin-top:8px"><li><span><b>إقفال تسوية الأسبوع</b><small>' + WD[THU.getDay()] + ' ' + THU.getDate() + ' ' + MONTHS[THU.getMonth()] + '</small></span></li><li><span><b>فتح حجز حصة ' + mon(1) + '</b><small>1 ' + mon(1) + ' · بعد ' + daysTxt(daysLeft + 1) + '</small></span></li></ul></section>' +
+          '<section class="blk"><h4>يحتاج إجراءً<span class="num">' + todo.length + '</span></h4>' + (todo.length ? '<ul class="rows">' + todo.join('') + '</ul>' : '<p class="empty">لا شيء يحتاج إجراءً الآن.</p>') + '</section></div><div class="col">' +
+          '<section class="blk"><h4>تقدّم الاستلام حسب السوق' + LEGEND + '</h4><div class="perf">' + s.markets.map(m => {
+            const d = ITEMS.reduce((a, i) => a + m.stock[i.id].d / m.stock[i.id].a, 0) / ITEMS.length * 100, r = ITEMS.reduce((a, i) => a + m.stock[i.id].r / m.stock[i.id].a, 0) / ITEMS.length * 100;
+            return '<div><div class="hd"><span>' + m.name + '</span><span class="num">' + Math.round(d) + '% مستلم</span></div><div class="qbar' + (s.ui.flash === m.id ? ' flash' : '') + '" role="img" aria-label="مستلم ' + Math.round(d) + '%، محجوز ' + Math.round(r) + '%"><i class="d" style="width:' + d + '%"></i><i class="r" style="width:' + r + '%"></i></div></div>'; }).join('') + '</div></section>' +
+          '<section class="blk"><h4>آخر العمليات<button class="more" type="button" data-act="go" data-v="fund:audit">السجل كاملًا</button></h4>' + (s.log.length
+            ? '<ol class="log">' + s.log.slice(0, 3).map(x => '<li><time>' + x.t + '</time><em>' + x.who + '</em><span>' + x.text + '</span></li>').join('') + '</ol>' : '<p class="empty">لا عمليات منذ بدء الجلسة.</p>') + '</section></div></div>'};
+    } else if (v === 'stock') {
+      const any = ITEMS.some(i => tot(i.id) > 0);
+      o = {title:'المخزون والتعويض', sub:'المتاح للحجز في كل سوق',
+        body:'<section class="blk"><h4>المخزون حسب السوق' + LEGEND + '</h4>' + s.markets.map(m => '<div class="mk"><h5>' + m.name + '</h5><div class="mk-grid">' +
+            ITEMS.map(i => '<div><div class="hd"><span>' + i.name + '</span><span class="num">' + (lowStock(m, i.id) ? '<span class="low">قارب النفاد</span> ' : '') + avail(m, i.id) + '</span></div>' + qbar(m.stock[i.id], s.ui.flash === m.id) + '</div>').join('') + '</div></div>').join('') +
+          '<p class="fine">الرقم هو المتاح للحجز. «قارب النفاد» عند أقل من 6% من المخصص.</p></section>' +
+          '<section class="blk"><h4>سلسلة التعويض الكمي</h4><div class="chain"><span>الأسواق</span>' + ic('flow') + '<span>تاجر الجملة</span>' + ic('flow') + '<span>الشركة الأم</span></div>' +
+          (any ? '<div class="tags">' + ITEMS.filter(i => tot(i.id) > 0).map(i => '<span class="num">' + i.name + ' ' + tot(i.id) + ' ' + i.unit + '</span>').join('') + '</div><p class="fine">كل كمية مستلمة تُعوَّض بمثلها صعودًا حتى الشركة الأم.</p>'
+               : '<p class="empty" style="margin-top:10px">لا كميات مستحقة التعويض منذ آخر مطابقة.</p>') + '</section>'};
+    } else if (v === 'settle') {
+      o = {title:'التسويات', sub:'لا دفع إلا عن كمية استُلمت فعلًا',
+        body:'<section class="blk"><dl class="stats"><div><dt>بانتظار الاعتماد</dt><dd class="num">' + money(pending) + '</dd></div><div><dt>معتمد منذ آخر إقفال</dt><dd class="num">' + money(approved) + '</dd></div></dl></section>' +
+          '<section class="blk"><h4>كشف التسوية</h4>' + (s.settlements.length
+            ? '<ul class="rows">' + s.settlements.map(x => '<li><span><b class="num">' + money(x.amount) + '</b><small>' + mktById(s, x.marketId).name + ' · <bdi>' + x.id + '</bdi> عن <bdi>' + x.resId + '</bdi></small></span>' +
+                (x.status === 'approved' ? '<span class="pill ok">' + ic('check') + 'معتمدة</span>' : '<button class="btn" type="button" data-act="approve" data-v="' + x.id + '">اعتماد</button>') + '</li>').join('') + '</ul>' +
+              '<p class="fine">المنظومة تنشئ التسوية عند الاستلام، ويعتمدها مستخدم آخر.</p>'
+            : '<p class="empty">لا تسويات جديدة منذ آخر إقفال. تظهر هنا بعد كل استلام موثق.</p>') + '</section>'};
+    } else if (v === 'audit') {
+      o = {title:'سجل التدقيق', sub:'من فعل، ومتى، وعلى أي حجز',
+        body:'<section class="blk">' + (s.log.length ? '<ol class="log">' + s.log.map(x => '<li><time>' + x.t + '</time><em>' + x.who + '</em><span>' + x.text + '</span></li>').join('') + '</ol>' : '<p class="empty">لا عمليات منذ بدء الجلسة.</p>') + '</section>'};
+    } else {
+      o = {title:'التنبيهات', sub:unread('fund') ? unread('fund') + ' غير مقروءة' : 'كلها مقروءة', body:'<section class="blk">' + notifList('fund') + '</section>'};
+    }
+    if (v !== 'home') o.body = '<div class="dash">' + o.body.split('<section class="blk">').join('<section class="blk span">').split('<section class="blk faq">').join('<section class="blk span faq">') + '</div>';
+    el('fund').classList.toggle('mini', !!s.ui.railMin);
+    el('fund').innerHTML = shell('fund', o);
+  }
+
+  function drawQR(cv, code) {
+    const n = 21, c = cv.getContext('2d'), z = cv.width / n;
+    let seed = Number(code) || 1;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    const qbg = getComputedStyle(document.documentElement).getPropertyValue('--qr-bg').trim() || '#fff';
+    c.fillStyle = qbg; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = '#012424';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inFinder(x, y) && rnd() > 0.5) c.fillRect(Math.round(x * z), Math.round(y * z), Math.ceil(z), Math.ceil(z));
+    [[0, 0], [14, 0], [0, 14]].forEach(p => {
+      c.fillStyle = '#012424'; c.fillRect(p[0] * z, p[1] * z, 7 * z, 7 * z);
+      c.fillStyle = qbg; c.fillRect((p[0] + 1) * z, (p[1] + 1) * z, 5 * z, 5 * z);
+      c.fillStyle = '#012424'; c.fillRect((p[0] + 2) * z, (p[1] + 2) * z, 3 * z, 3 * z);
+    });
+  }
+
+  function render() { renderBand(); renderCitizen(); renderMerchant(); renderFund(); state.ui.flash = null; state.ui.danim = false; }
+
+  // ---------- actions (each wraps a tested logic call and adds notifications) ----------
+  const REASONS = {
+    locked: 'أُوقف الإدخال بعد 3 محاولات خاطئة. يفتحه الصندوق.',
+    used: 'الرمز مستعمل. كل رمز يصلح لمرة واحدة.',
+    expired: 'الرمز منتهٍ. الحجز أُلغي أو انقضت مهلته.',
+    othermarket: 'الرمز صحيح لكنه يخص سوقًا آخر.'
+  };
+  function doReserve() {
+    const s = state, f = fam(), r = reserve(s, f.id, s.ui.marketId, Math.random, now);
+    if (!r.ok) return false;
+    const sl = slots()[s.ui.slot || 0], m = mktById(s, s.ui.marketId);
+    r.res.slot = sl;
+    s.ui.merchantMarketId = m.id; s.ui.flash = m.id; s.ui.code = ''; s.ui.verifiedResId = null;
+    push(f.id, 'تم حجز حصة ' + mon(), 'موعد الاستلام ' + sl.day + ' ' + sl.time + ' لدى ' + m.name + '. رمز الاستلام في صفحة «حصتي».', 'ok');
+    push(m.id, 'حجز جديد', f.name + ' · ' + sl.day + ' ' + sl.time + ' · ' + money(r.res.amount), 'info');
+    return true;
+  }
+  function tryVerify() {
+    const s = state, m = mktById(s, s.ui.merchantMarketId), r = verify(s, m.id, s.ui.code, now);
+    s.ui.ms = 'handover';
+    if (r.ok) { say('ok', 'الرمز صحيح. راجع الحصة ثم سجّل الدفع.'); s.ui.code = ''; return; }
+    say('bad', r.reason === 'unknown' ? (r.left > 0 ? 'رمز غير صحيح. بقيت ' + r.left + ' محاولة.' : REASONS.locked) : REASONS[r.reason]);
+    if (r.reason !== 'locked') s.ui.code = '';
+    if (r.reason === 'unknown' && r.left === 0) push('fund', 'قفل المحاولات لدى ' + m.name, 'أُدخلت 3 رموز خاطئة متتالية. الإدخال موقوف حتى فتح القفل.', 'warn');
+    if (r.reason === 'used') push('fund', 'محاولة استعمال رمز مستلم', 'رُفضت المحاولة لدى ' + m.name + ' وسُجّلت في سجل التدقيق.', 'warn');
+    if (r.reason === 'othermarket') push('fund', 'رمز استُعمل في سوق آخر', 'رُفضت المحاولة لدى ' + m.name + '.', 'warn');
+  }
+  function doPay(id) {
+    const s = state, r = pay(s, id, now);
+    if (!r.ok) return false;
+    say('ok', 'سُجّل الدفع. سلّم الحصة ثم أكّد التسليم.');
+    push(r.res.familyId, 'تم الدفع عبر POS', money(r.res.amount) + ' · المرجع ' + r.res.posRef, 'ok');
+    return true;
+  }
+  function doHandover(id) {
+    const s = state, r = handover(s, id, now);
+    if (!r.ok) return false;
+    const st = s.settlements[s.settlements.length - 1], m = mktById(s, r.res.marketId);
+    s.ui.flash = m.id;
+    push(r.res.familyId, 'تم استلام حصة ' + mon(), 'استُلمت الحصة كاملة من ' + m.name + '.', 'ok');
+    push(m.id, 'استلام موثق', famById(s, r.res.familyId).name + '. أُضيف حق التعويض وتسوية بقيمة ' + money(r.res.amount) + '.', 'ok');
+    push('fund', 'تسوية جديدة بانتظار الاعتماد', st.id + ' · ' + m.name + ' · ' + money(st.amount), 'info');
+    return true;
+  }
+  function doApprove(sid) {
+    const s = state, st = s.settlements.find(x => x.id === sid);
+    if (!approve(s, sid, now).ok) return false;
+    push(st.marketId, 'اعتُمدت التسوية ' + st.id, 'القيمة ' + money(st.amount) + '.', 'ok');
+    return true;
+  }
+  function doRelease(res, how) {
+    const s = state;
+    if (!release(s, res.id, how, now).ok) return false;
+    s.ui.flash = res.marketId;
+    push(res.familyId, how === 'expired' ? 'انتهت مهلة الحجز' : 'أُلغي الحجز', 'عادت الكمية إلى المتاح. يمكنكم الحجز من جديد.', 'warn');
+    push(res.marketId, how === 'expired' ? 'انتهت مهلة حجز' : 'أُلغي حجز', famById(s, res.familyId).name + ' · ' + res.id, 'info');
+    return true;
+  }
+  const markRead = r => state.notes[nkey(r)].forEach(n => { n.unread = false; });
+  function go(r, k) { const s = state; if (s.ui[SKEY[r]] === 'notifs' && k !== 'notifs') markRead(r); s.ui[SKEY[r]] = k; s.ui.drawer = null; s.ui.tab = r; }
+
+  function nextStep() {
+    const s = state, f = fam(), n = stage(s, f), res = curRes();
+    s.ui.tab = HINTS[n].role; s.ui.drawer = null;
+    if (n === 0) {
+      if (shortages(f, mktById(s, s.ui.marketId)).length) s.ui.marketId = (s.markets.find(m => !shortages(f, m).length) || s.markets[0]).id;
+      if (doReserve()) go('citizen', 'home');
+    } else if (n === 1) {
+      s.ui.merchantMarketId = res.marketId;
+      if (mktById(s, res.marketId).fails >= MAX_FAILS) unlock(s, res.marketId, now);
+      s.ui.code = res.code; tryVerify(); go('merchant', 'handover');
+    } else if (n === 2) { go('merchant', 'handover'); doPay(res.id); }
+    else if (n === 3) { if (doHandover(res.id)) go('merchant', 'home'); }
+    else if (n === 4) { const st = s.settlements.find(x => x.resId === res.id); go('fund', 'settle'); if (st) doApprove(st.id); }
+    else { const nf = s.families.find(x => x.status === 'none'); if (nf) { s.ui.familyId = nf.id; go('citizen', 'home'); } else state = fresh(); }
+  }
+
+  function act(a, v) {
+    const s = state, f = fam(), cur = curRes();
+    if (a !== 'key' && a !== 'bksp' && a !== 'drawer' && a !== 'theme') s.ui.msg = null;
+    if (a === 'reset') { const keep = s.ui.band; state = fresh(); state.ui.band = keep; }
+    else if (a === 'band') s.ui.band = !s.ui.band;
+    else if (a === 'theme') { const t = isDark() ? 'light' : 'dark'; root.dataset.theme = t; try { localStorage.setItem('fund-mock-theme', t); } catch (e) {} }
+    else if (a === 'next') nextStep();
+    else if (a === 'tab') { s.ui.tab = v; s.ui.drawer = null; }
+    else if (a === 'drawer') { if (v === 'fund' && el('fund').offsetWidth >= 720) s.ui.railMin = !s.ui.railMin; else { s.ui.drawer = v || null; s.ui.danim = !!v; } }
+    else if (a === 'go') { const p = v.split(':'); go(p[0], p[1]); }
+    else if (a === 'chan') s.ui.channel = v;
+    else if (a === 'market') s.ui.marketId = v;
+    else if (a === 'slot') s.ui.slot = Number(v);
+    else if (a === 'reserve') doReserve();
+    else if (a === 'cancel' && cur) doRelease(cur, 'cancelled');
+    else if (a === 'callback') { const id = 'T-' + String(1000 + s.tickets[f.id].length + s.nid).slice(-4); s.tickets[f.id].unshift({id, title:'طلب معاودة اتصال', when:'اليوم ' + now().slice(0, 5)}); push(f.id, 'استلمنا طلبكم ' + id, 'يتصل بكم مركز خدمات المواطن على الرقم المسجل.', 'info'); }
+    else if (a === 'key') { if ((s.ui.code || '').length < 6) s.ui.code = (s.ui.code || '') + v; }
+    else if (a === 'bksp') s.ui.code = (s.ui.code || '').slice(0, -1);
+    else if (a === 'verify') tryVerify();
+    else if (a === 'unverify') s.ui.verifiedResId = null;
+    else if (a === 'pay' && s.ui.verifiedResId) doPay(s.ui.verifiedResId);
+    else if (a === 'handover' && s.ui.verifiedResId) { if (doHandover(s.ui.verifiedResId)) s.ui.ms = 'home'; }
+    else if (a === 'approve') doApprove(v);
+    else if (a === 'unlockm') { unlock(s, v, now); push(v, 'فُتح قفل المحاولات', 'يمكنكم إدخال رموز الاستلام من جديد.', 'ok'); }
+    else if (a === 's-wrong') { go('merchant', 'handover'); s.ui.verifiedResId = null; s.ui.code = '000000'; tryVerify(); }
+    else if (a === 's-reuse') { const r = s.reservations.filter(x => x.status === 'received').pop(); if (r) { go('merchant', 'handover'); s.ui.merchantMarketId = r.marketId; s.ui.code = r.code; tryVerify(); } }
+    else if (a === 's-other' && cur) { go('merchant', 'handover'); s.ui.verifiedResId = null; s.ui.merchantMarketId = s.markets.find(m => m.id !== cur.marketId).id; s.ui.code = cur.code; tryVerify(); }
+    else if (a === 's-expire' && cur) { if (doRelease(cur, 'expired')) go('citizen', 'home'); }
+    else if (a === 's-short') { const x = s.families.find(y => y.status === 'none' && shortages(y, mktById(s, 'm2')).length); if (x) { s.ui.familyId = x.id; s.ui.marketId = 'm2'; go('citizen', 'quota'); } }
+    else if (a === 's-unlock') { unlock(s, s.ui.merchantMarketId, now); go('merchant', 'handover'); say('ok', 'فُتح القفل.'); }
+    if (a.indexOf('s-') === 0) el('scn').open = false;
+    render();
+    const narrow = window.matchMedia('(max-width:1179px)').matches;
+    if (narrow && (a === 'go' || a === 'next' || a === 'tab')) {
+      const p = el('pane-' + state.ui.tab);
+      if (p.getBoundingClientRect().top < 0) p.scrollIntoView({block:'start'});
+    } else if (!narrow && a === 'next') {
+      const r = el('pane-' + state.ui.tab).getBoundingClientRect();
+      if (r.top > window.innerHeight - 260 || r.bottom < 260) el('pane-' + state.ui.tab).scrollIntoView({block:'start', behavior:'smooth'});
+    }
+    if (a === 'drawer' && v) { const d = document.querySelector('#' + v + ' .dn button'); if (d) d.focus({preventScroll:true}); }
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (b && !b.disabled) act(b.dataset.act, b.dataset.v);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.ui.drawer) act('drawer', ''); });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'family-select') { state.ui.familyId = t.value; state.ui.msg = null; state.ui.verifiedResId = null; render(); }
+    else if (t.id === 'merchant-market') { state.ui.merchantMarketId = t.value; state.ui.msg = null; render(); }
+  });
+
+  const hot = window.claude && window.claude.hot;
+  const start = saved => { if (saved && saved.families && saved.markets && saved.ui && saved.notes && saved.tickets) state = saved; render(); };
+  if (hot && hot.snapshot) hot.snapshot(() => state);
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+}
+</script>
+</body>
+</html>
