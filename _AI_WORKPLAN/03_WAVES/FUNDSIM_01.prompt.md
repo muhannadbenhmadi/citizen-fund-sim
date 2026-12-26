@@ -25,9 +25,13 @@ live state on Vercel, the same screens, proved by tests and a three-account smok
   (logic between `/*LOGIC-START*/` 424 and `/*LOGIC-END*/` 578, 7,287 bytes; UI layer 579-1079).
 - Logic API inside the block: `ITEMS`, `MAX_FAILS = 3`, `initialState`, `quota`, `quotaTotal`, `avail`, `shortages`,
   `reserve(s, fid, mid, rng, now)`, `verify(s, mid, code, now)`, `pay`, `handover`, `release(s, resId, how, now)`,
-  `approve`, `unlock`, `stage`. The block is self-contained: its test evaluates it alone.
-- Its test: `.claude/skills/hrapp-screen-mockup/examples/pwa-demo.logic-test.js` (about 40 assertions; family 1 quota
-  18 / 24 / 12 / 24, total 183.00).
+  `approve`, `unlock`, `stage`, and the lookups `famById`, `mktById`. The block is self-contained: its test evaluates
+  it alone. In the test, `now` is a display time string and `rng` a function returning a number in [0, 1); keep the
+  types the block expects.
+- Its test: `.claude/skills/hrapp-screen-mockup/examples/pwa-demo.logic-test.js`, run as
+  `node <test> <path of the mock>`; the leader ran it at the seed commit: "all checks passed; rejected attempts
+  counted: 6 ; log entries: 14". About 48 `assert` lines - count them yourself; family 1 quota 18 / 24 / 12 / 24,
+  total 183.00.
 - UI functions after the block: `fresh`, `drawer`, `rail`, `shell`, `notifList`, `renderBand`, `renderCitizen`,
   `renderMerchant`, `renderFund`, `drawQR`, `render`, `doReserve`, `tryVerify`, `doPay`, `doHandover`, `doApprove`,
   `doRelease`, `go`, `nextStep`, `act`.
