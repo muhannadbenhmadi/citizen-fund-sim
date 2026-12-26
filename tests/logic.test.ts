@@ -1,9 +1,9 @@
 // FUNDSIM_01 - the mock's logic test ported to node:test: assertion lines copied by script, only the loading differs.
+// @ts-nocheck - the copied lines are plain JavaScript and stay as the mock wrote them (LA-6)
 import test from 'node:test';
 import assert from 'node:assert';
-import * as logic from '../public/logic.js';
+import * as api from '../public/logic.js';
 
-const api: any = logic; // plain JavaScript by ruling LA-6, so the assertions stay untyped
 
 test('1 cycle logic: the mock\'s scenario, same assertions and numbers', () => {
   const now = () => '00:00:00';
