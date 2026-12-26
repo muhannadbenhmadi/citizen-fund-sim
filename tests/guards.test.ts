@@ -87,8 +87,8 @@ test('8 projection leak scan over whole response bodies', async () => {
       const view = JSON.parse(raw).view;
       assert.strictEqual(view.log.length > 0, who === 'fund', `${step}: log in ${who}`);
       if (who.startsWith('m')) {
-        for (const r of view.reservations) assert.strictEqual(r.marketId, who);
-        assert.deepStrictEqual(Object.keys(view.tickets), []);
+        for (const r of [...view.reservations, ...view.settlements]) assert.strictEqual(r.marketId, who);
+        assert.deepStrictEqual([Object.keys(view.tickets), Object.keys(view.comp), Object.keys(view.notes), view.markets.map((m: { id: string }) => m.id)], [[], [who], [who], [who]]);
       } else if (who !== 'fund') assert.deepStrictEqual([view.settlements, 'rejected' in view, 'ui' in view], [[], false, false]);
     }
   };

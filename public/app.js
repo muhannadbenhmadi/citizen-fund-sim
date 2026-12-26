@@ -27,7 +27,7 @@ const BASE = {m1:{wait:34, done:17}, m2:{wait:17, done:14}, m3:{wait:11, done:6}
 
 // ---------- state: the server's view of this account, plus what only this device knows (ui) ----------
 const ui = Object.assign(initialState().ui, {cs:'home', ms:'home', fs:'home', drawer:null, danim:false, slot:0});
-let me = null, rev = -1, state = null;
+let me = null, rev = -1, state = null, topic = '';
 const root = document.documentElement;
 const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
 try { const t = localStorage.getItem('fund-mock-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (e) {}
@@ -68,8 +68,7 @@ function extras(role) {
     list.map(x => '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + x.name + (x.members ? ' · ' + x.members + ' أفراد' : '') + '</option>').join('') + '</select></label>';
   const btn = (a, icon, label) => '<button class="sw" type="button" data-act="' + a + '">' + ic(icon) + '<span>' + label + '</span></button>';
   return '<section class="tools"><h4>' + T.tools + '</h4>' +
-    (role === 'citizen' ? pick('family-select', 'الأسرة', all.families, ui.familyId) : role === 'merchant' ? pick('merchant-market', 'السوق', all.markets, ui.merchantMarketId) : '') + '</section>' +
-    (role === 'fund' ? btn('reset', 'clock', T.reset) : '') + btn('logout', 'flow', T.logout);
+    (role === 'citizen' ? pick('family-select', 'الأسرة', all.families, ui.familyId) : role === 'merchant' ? pick('merchant-market', 'السوق', all.markets, ui.merchantMarketId) : btn('reset', 'clock', T.reset)) + '</section>' + btn('logout', 'flow', T.logout);
 }
 
 // ---------- shared shell: status bar, app bar, drawer ----------
@@ -371,22 +370,23 @@ function render() {
   const tops = SCROLLERS.map(q => { const x = pane.querySelector(q); return x ? x.scrollTop : 0; });
   const open = [...pane.querySelectorAll('details')].map(d => d.open);
   const f = document.activeElement, held = f && pane.contains(f)
-    ? f.id ? '#' + f.id : f.dataset.act ? '[data-act="' + f.dataset.act + '"]' + (f.dataset.v ? '[data-v="' + f.dataset.v + '"]' : '') : null : null;
+    ? f.id ? '#' + f.id : f.dataset.act ? '[data-act="' + f.dataset.act + '"]' + (f.dataset.v === undefined ? '' : '[data-v="' + f.dataset.v + '"]') : null : null;
+  const nth = held ? [...pane.querySelectorAll(held)].indexOf(f) : 0;
   SURFACE[role]();
   shown = key; ui.flash = null; ui.danim = false;
   SCROLLERS.forEach((q, i) => { const x = pane.querySelector(q); if (x && (same || i > 0)) x.scrollTop = tops[i]; });
   if (same) pane.querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; });
   window.scrollTo(0, same ? y : 0);
-  const back = held && pane.querySelector(held);
-  if (back) back.focus({preventScroll:true});
+  const back = held && pane.querySelectorAll(held)[nth];
+  if (back) { const at = picking; back.focus({preventScroll:true}); picking = at; } // giving focus back does not restart the hold
 }
 
 // ---------- server ----------
-let busy = false, turn = 0, timer = 0;
+let busy = false, turn = 0, timer = 0, picking = 0;
 function offline(on) { document.documentElement.classList.toggle('offline', on); el('net').textContent = on ? T.net : ''; }
 async function api(method, url, body) {
   try {
-    const r = await fetch(url, {method, cache:'no-store', headers:body ? {'Content-Type':'application/json'} : {}, body:body && JSON.stringify(body)});
+    const r = await fetch(url, {method, cache:'no-store', signal:AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined, headers:body ? {'Content-Type':'application/json'} : {}, body:body && JSON.stringify(body)});
     const out = Object.assign({}, await r.json(), {status:r.status});
     offline(r.status >= 500 && out.error !== 'not_configured');
     return out;
@@ -406,8 +406,11 @@ function accept(r) {
   rev = r.rev; state = r.view;
   if (me.account === 'citizen') ui.familyId = me.scope;
   if (me.account === 'merchant') ui.merchantMarketId = me.scope;
-  if (verified !== ui.verifiedResId) ui.msg = null;
   ui.verifiedResId = verified;
+  // a message about the code or the payment ends when another device moves what it speaks about
+  const about = me.account === 'merchant' ? [verified, verified && resById(state, verified).paid, mktById(state, me.scope).fails].join() : '';
+  if (about !== topic) ui.msg = null;
+  topic = about;
   const moved = before && scope === me.scope && state.markets.find(m => { const o = mktById(before, m.id); return o && JSON.stringify(o.stock) !== JSON.stringify(m.stock); });
   ui.flash = moved ? moved.id : null;
   Object.keys(state.notes).forEach(k => state.notes[k].forEach(n => { if (n.id <= (seen[k] || 0)) n.unread = false; }));
@@ -420,14 +423,14 @@ async function boot() {
     if (r.status === 200) { accept(r); render(); schedule(); }
     else if (r.status === 401 || r.error === 'not_configured') { login.msg = T[r.error] || null; signedOut(); }
     else throw new Error('server');
-  } catch (e) { setTimeout(boot, 2500); }
+  } catch (e) { if (!me) render(); setTimeout(boot, 2500); }
 }
 const schedule = () => { clearTimeout(timer); timer = setTimeout(poll, 2500); };
 async function poll() {
   if (document.hidden || !me) return;
-  // an open native select would close under the user's finger, so it holds the poll back
-  if (!busy && document.activeElement.tagName !== 'SELECT') {
-    const mine = turn;
+  // an open native select would close under the user's finger, so it holds the poll back, for 15 seconds at most
+  if (!busy && !(document.activeElement.tagName === 'SELECT' && Date.now() - picking < 15000)) {
+    const mine = ++turn; // a newer poll or action makes this answer stale
     try {
       const r = await api('GET', '/api/state?rev=' + rev + '&scope=' + (me.scope || ''));
       if (mine === turn && me) {
@@ -507,6 +510,7 @@ document.addEventListener('change', async e => {
   await send('/api/scope', {id:t.value});
   if (me) render();
 });
+document.addEventListener('focusin', e => { if (e.target.tagName === 'SELECT') picking = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (tripoli().getDate() !== TODAY.getDate()) location.reload(); // the page was left open past midnight

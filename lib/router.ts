@@ -76,9 +76,10 @@ export function createApp({ env, store: maybeStore, clock = Date.now, insecureCo
     if (!isAccount(body.account) || typeof body.code !== 'string') return fail(400, 'bad_request');
     const key = 'attempts:' + createHmac('sha256', code).update(req.ip).digest('hex').slice(0, 32);
     const tooMany = async () => fail(429, 'too_many', { retryAfterSec: await store.ttl(key) || WINDOW_SEC });
-    if (Number(await store.get(key) ?? 0) >= MAX_WRONG) return tooMany();
-    if (!timingSafeEqual(digest(body.code), digest(code)))
-      return await store.increment(key, WINDOW_SEC) > MAX_WRONG ? tooMany() : fail(401, 'bad_code');
+    // counted before the comparison, so parallel guesses cannot pass the limit; a right code is taken back
+    if (await store.increment(key, WINDOW_SEC) > MAX_WRONG) return tooMany();
+    if (!timingSafeEqual(digest(body.code), digest(code))) return fail(401, 'bad_code');
+    await store.decrement(key);
     const sid = randomBytes(16).toString('hex');
     const me: Session = { account: body.account, scope: ACCOUNTS[body.account][0] ?? null, expiresAt: clock() + SESSION_SEC * 1000 };
     await writeSession(store, sid, me);
@@ -93,8 +94,7 @@ export function createApp({ env, store: maybeStore, clock = Date.now, insecureCo
       if (out && 'error' in out) return fail(out.error === 'forbidden' ? 403 : 400, out.error);
       const after = JSON.stringify(next);
       const done = (r: number, s: State) => {
-        const { me: _me, ...rest } = answer(r, s, me);
-        return json(200, out ? { ok: false, reason: out.reason, ...rest } : { ok: true, ...rest });
+        return json(200, out ? { ok: false, reason: out.reason, ...answer(r, s, me) } : { ok: true, ...answer(r, s, me) });
       };
       if (after === before) return done(rev, state);
       // a refusal can still change state (a wrong code is counted and logged), so it is written too
@@ -127,16 +127,17 @@ export function createApp({ env, store: maybeStore, clock = Date.now, insecureCo
     if (route === 'POST /api/login') return login(store, req, body);
 
     const sid = req.headers.cookie?.match(/(?:^|;\s*)fundsim_sid=([^;]*)/)?.[1];
-    // Only the poll may use the session cache; the client names its scope so that a stale cached one is noticed.
-    let me = await readSession(store, sid, route === 'GET /api/state');
-    if (me && route === 'GET /api/state' && req.query.has('scope') && req.query.get('scope') !== (me.scope ?? '')) me = await readSession(store, sid, false);
+    // Only a poll that names its scope may use the session cache; a scope that differs from the cached one is read again.
+    const named = route === 'GET /api/state' ? req.query.get('scope') : null;
+    let me = await readSession(store, sid, named !== null);
+    if (me && named !== null && named !== (me.scope ?? '')) me = await readSession(store, sid, false);
     if (!me) return fail(401, 'no_session');
 
     if (route === 'GET /api/state') {
       const asked = Number(req.query.get('rev') ?? -1);
       let s = await readCached(store);
       if (asked > s.rev) s = await readFresh(store); // the device has seen a newer revision than this instance's cache
-      return asked === s.rev ? json(200, { rev: s.rev, unchanged: true }) : json(200, answer(s.rev, s.state, me));
+      return asked === s.rev && (named === null || named === (me.scope ?? '')) ? json(200, { rev: s.rev, unchanged: true }) : json(200, answer(s.rev, s.state, me));
     }
     if (route === 'POST /api/logout') {
       sessionCache.delete(sid!);

@@ -12,6 +12,8 @@ export interface Store {
   del(key: string): Promise<void>;
   /** Counter that expires ttlSec after its first increment. */
   increment(key: string, ttlSec: number): Promise<number>;
+  /** Takes one increment back, if the counter still exists. */
+  decrement(key: string): Promise<void>;
   ttl(key: string): Promise<number>;
 }
 
@@ -40,6 +42,7 @@ export class MemoryStore implements Store {
     this.keys.set(key, k);
     return Number(k.value);
   }
+  async decrement(key: string) { const k = this.live(key); if (k) k.value = String(Number(k.value) - 1); }
   async ttl(key: string) { const k = this.live(key); return k ? Math.ceil((k.until - this.clock()) / 1000) : 0; }
 }
 
@@ -51,6 +54,8 @@ return 1`;
 const INCR = `local n = redis.call('INCR', KEYS[1])
 if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 return n`;
+const DECR = `if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('DECR', KEYS[1]) end
+return 1`;
 
 export class RedisStore implements Store {
   kind = 'redis' as const;
@@ -68,6 +73,7 @@ export class RedisStore implements Store {
   async set(key: string, value: string, ttlSec: number) { await this.redis.set(P + key, value, { ex: ttlSec }); }
   async del(key: string) { await this.redis.del(P + key); }
   async increment(key: string, ttlSec: number) { return Number(await this.redis.eval(INCR, [P + key], [String(ttlSec)])); }
+  async decrement(key: string) { await this.redis.eval(DECR, [P + key], []); }
   async ttl(key: string) { return Math.max(0, await this.redis.ttl(P + key)); }
 }
 
@@ -79,5 +85,11 @@ export function selectStore(env: Env): Store | null {
   const pair = [['KV_REST_API_URL', 'KV_REST_API_TOKEN'], ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']]
     .map(([u, t]) => ({ url: env[u!], token: env[t!] })).find(p => p.url && p.token);
   if (!pair) return null;
-  return new RedisStore(new Redis({ url: pair.url!, token: pair.token!, automaticDeserialization: false, enableTelemetry: false }));
+  try {
+    return new RedisStore(new Redis({
+      url: pair.url!, token: pair.token!, automaticDeserialization: false, enableTelemetry: false,
+      retry: false, // a re-sent write whose first answer was lost would be applied twice
+      signal: () => AbortSignal.timeout(5000),
+    }));
+  } catch { return null; } // a malformed address counts as not configured; the error text would quote it
 }

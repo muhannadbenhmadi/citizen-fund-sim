@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import * as logicJs from '../public/logic.js';
 import { MemoryStore, selectStore } from '../lib/store.js';
 import type { State } from '../lib/types.js';
-import { WRONG, setup } from './helpers.js';
+import { CODE, WRONG, setup } from './helpers.js';
 
 const logic: any = logicJs;
 const at = (marketId: string, slot = 0) => ({ marketId, slot });
@@ -88,6 +88,9 @@ test('13 notifications: each shared action tells the mock\'s audience, on the se
   const mon = new Intl.DateTimeFormat('ar-LY', { month: 'long', timeZone: 'Africa/Tripoli' }).format(new Date());
   const res = (await c.act('reserve', at('m1'))).json.view.reservations[0];
   assert.deepStrictEqual(await fresh(), ['f1: تم حجز حصة ' + mon, 'm1: حجز جديد']);
+  const slot = res.slot.day + ' ' + res.slot.time, notes = (await s.full()).notes;
+  assert.strictEqual(notes.f1![0]!.body, 'موعد الاستلام ' + slot + ' لدى السوق التجريبي 1. رمز الاستلام في صفحة «حصتي».');
+  assert.strictEqual(notes.m1![0]!.body, 'الأسرة التجريبية 1 · ' + slot + ' · 183.00 د.ل');
   await m3.act('verify', res.code);
   assert.deepStrictEqual(await fresh(), ['fund: رمز استُعمل في سوق آخر']);
   const wrong = res.code === '000000' ? '111111' : '000000';
@@ -129,6 +132,43 @@ test('poll: unchanged for the current revision; a newer revision than the cache 
   await a.scope('f2');
   assert.strictEqual((await b.call('GET', '/api/state?rev=0&scope=f2')).json.me.scope, 'f2');
   assert.strictEqual((await fund.state()).json.rev, newer);
+  // An action never trusts a cached session: signed out on one instance, refused at once on the other.
+  await b.call('GET', '/api/state?rev=0&scope=f2');
+  await a.call('POST', '/api/logout', {});
+  assert.strictEqual((await b.act('callback')).status, 401);
+});
+
+test('scope switched in another tab: the poll at the current revision, a reload elsewhere and an action all answer with the new scope', async () => {
+  const s = setup(), a = await s.signedIn('citizen', 'f1'), b = s.device(), elsewhere = setup({ store: s.store }).device();
+  b.cookie = elsewhere.cookie = a.cookie;
+  const { rev } = (await a.state()).json;
+  await elsewhere.state();
+  await b.scope('f2');
+  assert.strictEqual((await a.call('GET', `/api/state?rev=${rev}&scope=f1`)).json.me?.scope, 'f2');
+  assert.strictEqual((await elsewhere.state()).json.me.scope, 'f2');
+  assert.strictEqual((await a.act('callback')).json.me?.scope, 'f2');
+});
+
+test('a store that throws: a plain 500 without the error text, and nothing but its name in the log', async t => {
+  class Down extends MemoryStore { override async read(): Promise<never> { throw new TypeError('state with a code 123456'); } }
+  const logged: unknown[][] = [];
+  t.mock.method(console, 'error', (...a: unknown[]) => { logged.push(a); });
+  const r = await setup({ store: new Down() }).device().call('GET', '/api/health');
+  assert.deepStrictEqual([r.status, r.json, logged], [500, { error: 'server' }, [['api error:', 'TypeError']]]);
+});
+
+test('Vercel adapter: path, body, headers and the platform\'s client address reach the router', async () => {
+  Object.assign(process.env, { STORE: 'memory', MEETING_CODE: CODE });
+  const { default: fn } = await import('../api/index.js');
+  const post = (code: string, ip: string) => fn.fetch(new Request('https://demo.test/api/login', {
+    method: 'POST', body: JSON.stringify({ account: 'fund', code }),
+    headers: { host: 'demo.test', origin: 'https://demo.test', 'content-type': 'application/json', 'x-forwarded-for': ip },
+  }));
+  for (let i = 0; i < 30; i++) assert.strictEqual((await post(WRONG, '10.1.1.1')).status, 401);
+  assert.strictEqual((await post(CODE, '10.1.1.1')).status, 429);
+  const ok = await post(CODE, '10.1.1.2');
+  const state = await fn.fetch(new Request('https://demo.test/api/state?rev=-1', { headers: { cookie: ok.headers.get('set-cookie')!.split(';')[0]! } }));
+  assert.deepStrictEqual([ok.status, state.status, state.headers.get('cache-control')], [200, 200, 'no-store']);
 });
 
 test('Redis store: the real client over HTTP against a local stand-in runs a cycle, a lost race and the attempt limit', async () => {
@@ -144,6 +184,7 @@ test('Redis store: the real client over HTTP against a local stand-in runs a cyc
       case 'ttl': return keys.has(k) ? 600 : -2;
       case 'eval': {
         const key = String(a[2]);
+        if (k.includes("'DECR'")) { if (keys.has(key)) keys.set(key, String(Number(keys.get(key)) - 1)); return 1; }
         if (!k.includes("'HSET'")) { keys.set(key, String(Number(keys.get(key) ?? 0) + 1)); return Number(keys.get(key)); }
         if ((hash.get('rev') ?? '0') !== String(a[3])) return 0;
         hash.set('rev', String(a[4])); hash.set('state', String(a[5])); return 1;

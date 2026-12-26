@@ -33,6 +33,13 @@ test('4 attempt limit (D4.3): the 31st wrong code is 429, a right code works aft
   assert.strictEqual((await d.login('fund')).status, 200);
 });
 
+test('4c attempt limit holds for parallel guesses: the right code hidden in a burst is refused', async () => {
+  const s = setup(), d = s.device();
+  const burst = await Promise.all([...Array(60).fill(WRONG), CODE].map(c => d.login('fund', c)));
+  assert.strictEqual(burst.filter(r => r.status === 401).length, 30);
+  assert.strictEqual(burst.at(-1)!.status, 429);
+});
+
 test('4b right codes are never counted', async () => {
   const s = setup();
   for (let i = 0; i < 35; i++) assert.strictEqual((await s.device().login('citizen')).status, 200);
@@ -63,6 +70,7 @@ test('11 store selection: no memory store on Vercel, no store names -> the API r
   assert.strictEqual(selectStore({ STORE: 'memory', VERCEL: '1' }), null);
   assert.strictEqual(selectStore({}), null);
   assert.strictEqual(selectStore({ KV_REST_API_URL: 'https://store.test' }), null);
+  assert.strictEqual(selectStore({ KV_REST_API_URL: 'not an address', KV_REST_API_TOKEN: 'x' }), null);
   for (const p of ['KV_REST_API', 'UPSTASH_REDIS_REST']) assert.strictEqual(selectStore({ VERCEL: '1', [p + '_URL']: 'https://store.test', [p + '_TOKEN']: 'x' })?.kind, 'redis');
   const d = setup({ store: selectStore({ STORE: 'memory', VERCEL: '1' }) }).device();
   for (const r of [await d.login('citizen'), await d.state(), await d.call('GET', '/api/health')]) assert.strictEqual(r.status, 503);
