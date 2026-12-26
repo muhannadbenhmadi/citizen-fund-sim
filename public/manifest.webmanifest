@@ -1,0 +1,17 @@
+{
+  "name": "نموذج صندوق دعم المواطن",
+  "short_name": "صندوق الدعم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0f2f2",
+  "theme_color": "#fbeed6",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
