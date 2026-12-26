@@ -76,8 +76,9 @@ export function createApp({ env, store: maybeStore, clock = Date.now, insecureCo
     if (!isAccount(body.account) || typeof body.code !== 'string') return fail(400, 'bad_request');
     const key = 'attempts:' + createHmac('sha256', code).update(req.ip).digest('hex').slice(0, 32);
     const tooMany = async () => fail(429, 'too_many', { retryAfterSec: await store.ttl(key) || WINDOW_SEC });
-    // counted before the comparison, so parallel guesses cannot pass the limit; a right code is taken back
-    if (await store.increment(key, WINDOW_SEC) > MAX_WRONG) return tooMany();
+    // counted before the comparison, so parallel guesses cannot pass the limit; a right code is taken back, and so is
+    // every refused attempt, right or wrong alike, so that the time of a 429 does not tell which it was
+    if (await store.increment(key, WINDOW_SEC) > MAX_WRONG) { await store.decrement(key); return tooMany(); }
     if (!timingSafeEqual(digest(body.code), digest(code))) return fail(401, 'bad_code');
     await store.decrement(key);
     const sid = randomBytes(16).toString('hex');

@@ -40,6 +40,13 @@ test('4c attempt limit holds for parallel guesses: the right code hidden in a bu
   assert.strictEqual(burst.at(-1)!.status, 429);
 });
 
+test('4d two right codes sent together at 29 wrong ones do not lock the address', async () => {
+  const s = setup(), d = s.device();
+  for (let i = 0; i < 29; i++) await d.login('fund', WRONG);
+  await Promise.all([s.device().login('fund'), s.device().login('fund')]);
+  assert.strictEqual((await d.login('fund')).status, 200);
+});
+
 test('4b right codes are never counted', async () => {
   const s = setup();
   for (let i = 0; i < 35; i++) assert.strictEqual((await s.device().login('citizen')).status, 200);

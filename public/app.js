@@ -438,6 +438,7 @@ async function poll() {
         if (r.status === 200 && !r.unchanged) { accept(r); render(); }
       }
     } catch (e) { /* the next poll tries again */ }
+    if (mine !== turn) return; // whatever replaced this poll keeps the schedule
   }
   schedule();
 }
@@ -510,7 +511,7 @@ document.addEventListener('change', async e => {
   await send('/api/scope', {id:t.value});
   if (me) render();
 });
-document.addEventListener('focusin', e => { if (e.target.tagName === 'SELECT') picking = Date.now(); });
+['focusin', 'pointerdown'].forEach(k => document.addEventListener(k, e => { if (e.target.tagName === 'SELECT') picking = Date.now(); }));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (tripoli().getDate() !== TODAY.getDate()) location.reload(); // the page was left open past midnight
