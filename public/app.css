@@ -342,3 +342,27 @@ button{cursor:pointer}
   .dh{border-radius:0}
   .pane.due .screen{outline:2px solid var(--accent);outline-offset:4px}
 }
+/* FUNDSIM_01 - app rules: one surface fills the viewport under the flag strip; no device frame (ui-port rows 3, 4, 5, 7). */
+:root{--strip:calc(28px + env(safe-area-inset-top))}
+:root.offline{--strip:calc(56px + env(safe-area-inset-top))}
+body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.strip{position:sticky;top:0;z-index:20;height:var(--strip);padding-top:env(safe-area-inset-top);overflow:hidden;background:var(--warn-soft);color:var(--warn);font-size:12.5px;font-weight:600;line-height:28px;text-align:center;white-space:nowrap}
+.strip .net{background:var(--sunk);color:var(--muted);font-weight:400}
+.stage{display:block;max-width:none}
+.pane.tab{max-width:none}
+.screen{max-width:none;min-height:calc(100dvh - var(--strip));border:0;border-radius:0;overflow:visible;box-shadow:none}
+.screen.phone{height:auto;border-radius:0}
+.screen.phone .scroll{overflow-y:visible}
+.pane.tab .screen.web{height:auto;border-radius:0}
+.top,.dh{border-radius:0}
+.statusbar{display:none}
+.bottom{position:sticky;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
+.drawer-in{top:var(--strip);max-height:calc(100dvh - var(--strip))}
+@media (min-width:720px){.screen.phone{max-width:372px;border-inline:1px solid var(--line)}}
+@container fund (min-width:720px){.pane.tab .screen.web{height:calc(100dvh - var(--strip))}}
+.tools{margin:8px 20px 0;padding-top:12px;border-top:1px solid var(--line)}
+.tools h4{font-size:12.5px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.tools .fam{color:var(--ink)}
+.tools .fam select{flex:1;min-width:0;min-height:44px;border-color:var(--line);background:var(--surface);color:var(--ink)}
+.rowlink[aria-checked="true"] .rl-ic{background:var(--accent);color:var(--on-accent)}
+.rowlink[aria-checked="true"] .rl-t,.rowlink[aria-checked="true"]>.ic{color:var(--accent)}
