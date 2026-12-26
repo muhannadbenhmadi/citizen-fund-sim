@@ -184,8 +184,8 @@ test('Redis store: the real client over HTTP against a local stand-in runs a cyc
       case 'ttl': return keys.has(k) ? 600 : -2;
       case 'eval': {
         const key = String(a[2]);
-        if (k.includes("'DECR'")) { if (keys.has(key)) keys.set(key, String(Number(keys.get(key)) - 1)); return 1; }
-        if (!k.includes("'HSET'")) { keys.set(key, String(Number(keys.get(key) ?? 0) + 1)); return Number(keys.get(key)); }
+        if (k.includes("'DECR'")) { if (Number(keys.get(key) ?? 0) > 0) keys.set(key, String(Number(keys.get(key)) - 1)); return 1; }
+        if (k.includes("'EXPIRE'")) { if (Number(keys.get(key) ?? 0) >= Number(a[4])) return 0; keys.set(key, String(Number(keys.get(key) ?? 0) + 1)); return 1; }
         if ((hash.get('rev') ?? '0') !== String(a[3])) return 0;
         hash.set('rev', String(a[4])); hash.set('state', String(a[5])); return 1;
       }

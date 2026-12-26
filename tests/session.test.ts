@@ -47,6 +47,19 @@ test('4d two right codes sent together at 29 wrong ones do not lock the address'
   assert.strictEqual((await d.login('fund')).status, 200);
 });
 
+test('4e refused attempts still in flight when the window ends buy nothing in the next window', async () => {
+  const s = setup(), d = s.device(), store = s.store!;
+  const takeBack = store.decrement.bind(store), late: (() => Promise<void>)[] = [];
+  for (let i = 0; i < 30; i++) await d.login('fund', WRONG);
+  store.decrement = async key => { late.push(() => takeBack(key)); };
+  for (let i = 0; i < 20; i++) assert.strictEqual((await d.login('fund', WRONG)).status, 429);
+  s.clock.t += 601_000;
+  assert.strictEqual((await d.login('fund', WRONG)).status, 401);
+  for (const f of late) await f();
+  for (let i = 0; i < 29; i++) await d.login('fund', WRONG);
+  assert.strictEqual((await d.login('fund', WRONG)).status, 429);
+});
+
 test('4b right codes are never counted', async () => {
   const s = setup();
   for (let i = 0; i < 35; i++) assert.strictEqual((await s.device().login('citizen')).status, 200);

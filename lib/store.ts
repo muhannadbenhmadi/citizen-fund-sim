@@ -10,9 +10,9 @@ export interface Store {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSec: number): Promise<void>;
   del(key: string): Promise<void>;
-  /** Counter that expires ttlSec after its first increment. */
-  increment(key: string, ttlSec: number): Promise<number>;
-  /** Takes one increment back, if the counter still exists. */
+  /** Counts one attempt, or answers false and counts nothing when `max` is reached. Atomic. Expires ttlSec after the first. */
+  take(key: string, ttlSec: number, max: number): Promise<boolean>;
+  /** Takes one attempt back; never below zero. */
   decrement(key: string): Promise<void>;
   ttl(key: string): Promise<number>;
 }
@@ -36,13 +36,14 @@ export class MemoryStore implements Store {
   async get(key: string) { return this.live(key)?.value ?? null; }
   async set(key: string, value: string, ttlSec: number) { this.keys.set(key, { value, until: this.clock() + ttlSec * 1000 }); }
   async del(key: string) { this.keys.delete(key); }
-  async increment(key: string, ttlSec: number) {
+  async take(key: string, ttlSec: number, max: number) {
     const k = this.live(key) ?? { value: '0', until: this.clock() + ttlSec * 1000 };
+    if (Number(k.value) >= max) return false;
     k.value = String(Number(k.value) + 1);
     this.keys.set(key, k);
-    return Number(k.value);
+    return true;
   }
-  async decrement(key: string) { const k = this.live(key); if (k) k.value = String(Number(k.value) - 1); }
+  async decrement(key: string) { const k = this.live(key); if (k && Number(k.value) > 0) k.value = String(Number(k.value) - 1); }
   async ttl(key: string) { const k = this.live(key); return k ? Math.ceil((k.until - this.clock()) / 1000) : 0; }
 }
 
@@ -51,10 +52,10 @@ const CAS = `local rev = redis.call('HGET', KEYS[1], 'rev') or '0'
 if rev ~= ARGV[1] then return 0 end
 redis.call('HSET', KEYS[1], 'rev', ARGV[2], 'state', ARGV[3])
 return 1`;
-const INCR = `local n = redis.call('INCR', KEYS[1])
-if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-return n`;
-const DECR = `if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('DECR', KEYS[1]) end
+const TAKE = `if tonumber(redis.call('GET', KEYS[1]) or '0') >= tonumber(ARGV[2]) then return 0 end
+if redis.call('INCR', KEYS[1]) == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return 1`;
+const DECR = `if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 then redis.call('DECR', KEYS[1]) end
 return 1`;
 
 export class RedisStore implements Store {
@@ -72,7 +73,7 @@ export class RedisStore implements Store {
   async get(key: string) { return await this.redis.get<string>(P + key); }
   async set(key: string, value: string, ttlSec: number) { await this.redis.set(P + key, value, { ex: ttlSec }); }
   async del(key: string) { await this.redis.del(P + key); }
-  async increment(key: string, ttlSec: number) { return Number(await this.redis.eval(INCR, [P + key], [String(ttlSec)])); }
+  async take(key: string, ttlSec: number, max: number) { return Number(await this.redis.eval(TAKE, [P + key], [String(ttlSec), String(max)])) === 1; }
   async decrement(key: string) { await this.redis.eval(DECR, [P + key], []); }
   async ttl(key: string) { return Math.max(0, await this.redis.ttl(P + key)); }
 }

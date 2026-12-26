@@ -113,9 +113,12 @@ Reviewer: 15 rows, 13 accepted as written. Row 8: a shared browser date module i
 copy of the date helpers. Row 10: accepted after the verifier's round 1 (a guess is counted before it is compared, a right code is taken back).
 
 ### 9.2 Tests: passed / total; logic assertions before and after the port
-26 / 26. Typecheck 0 errors. Logic assertions 48 before, 48 after. sha256 of the logic block, mock and app:
+28 / 28, the same in a clean clone after `npm ci`. Typecheck 0 errors. Logic assertions 48 before, 48 after. sha256 of the logic block, mock and app:
 `69a58e899c45a068c54ef910069ddf320d9ae818245ad71fb8625ed6f78b66ad` (line endings normalised).
 The Redis store is tested with the real client over HTTP against a local stand-in; the Lua scripts have not run on a real Redis.
+Reviews: `wave-verifier` round 1, 4 MAJOR (parallel guesses, scope switched in another tab, stale merchant message, focused select stops the
+poll), all reproduced and fixed; round 2, 0 MAJOR, 3 MINOR, fixed. An automated commit review then found refused attempts crossing the end of the
+window (medium); reproduced by test 4e and fixed with one atomic check-and-count.
 
 ### 9.3 Proof by removal
 | Test | Guard removed | Result | Restored |
@@ -164,10 +167,11 @@ Declared deviations:
 10. The slice 1 commit had 4 type errors in the ported test; fixed in the slice 2 commit.
 
 Flags for the leader:
-- Preview: `/api/health`, the original path after the rewrite, the `public/logic.js` import, the two Lua scripts on the real store.
+- Preview: `/api/health`, the original path after the rewrite, the `public/logic.js` import, the three Lua scripts on the real store.
 - Slots are stored as «غدًا» / «بعد غد», as in the mock. Reset on the meeting day before starting, or old reservations say the wrong day.
 - The merchant can work out the member count from the amount and quantities of an unverified reservation; that is the mock's own card.
-- Not fixed, minor: a scope change racing a sign-out on one cookie can revive that session; a tap during another request is ignored; tickets have no limit until reset.
+- Not fixed, minor: a scope change racing a sign-out on one cookie can revive that session; a tap during another request is ignored; tickets have no limit until reset;
+  on browsers without `AbortSignal.timeout` (iOS 15 and older) a request that hangs has no time limit.
 - Leads that differ from the repository: the sprite has 21 symbols, not 25; the mock's test has 48 assertions (49 lines contain `assert`).
 
 ## 10. Rulings, findings, operator steps
